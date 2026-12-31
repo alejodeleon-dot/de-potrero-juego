@@ -1,0 +1,169 @@
+/* Copas: afiches pegados en la pared y cuadro en tiza. Todo cuelga de #hub.copa, así no toca otras pantallas.
+   Cada copa pinta su pared con cuatro variables: --m muro, --j junta, --p papel, --t tinta, --a acento. */
+#hub.copa{--m:#7c3f2a;--j:#5d2c1d;--p:#f3dfb4;--t:#33190f;--a:#a32411;--tiza:#fff6e3;--oro:#ffd23f;background:radial-gradient(120% 70% at 78% -8%,#ffb04a70,transparent 60%),linear-gradient(0deg,#1a0c08d9,#1a0c0826 45%,transparent),repeating-linear-gradient(0deg,var(--j) 0 2px,transparent 2px 26px),repeating-linear-gradient(90deg,var(--j) 0 2px,transparent 2px 58px),var(--m)}
+#hub.copa.muro-barrio{--m:#2a6f63;--j:#235f55;--p:#eef0d6;--t:#0f2f29;--a:#b8451f;background:linear-gradient(0deg,#0b2a26 0,#12443cf2 46%,transparent 46.2%),radial-gradient(90% 60% at 20% 0,#fff2b355,transparent 65%),repeating-linear-gradient(90deg,var(--j) 0 2px,transparent 2px 64px),var(--m)}
+#hub.copa.muro-ciudad{--m:#16204a;--j:#101838;--p:#e2e8f6;--t:#131a3a;--a:#2c4fc4;background:radial-gradient(70% 55% at 16% -6%,#ffe59a66,transparent 70%),radial-gradient(70% 55% at 88% -6%,#ffe59a55,transparent 70%),linear-gradient(0deg,#070b1ed9,transparent 55%),repeating-linear-gradient(0deg,var(--j) 0 3px,transparent 3px 60px),repeating-linear-gradient(90deg,var(--j) 0 3px,transparent 3px 96px),var(--m)}
+#hub.copa.muro-nacional{--m:#0f4f7c;--j:#0c446c;--p:#fff6dc;--t:#10263d;--a:#96610a;background:radial-gradient(90% 50% at 50% -4%,#ffe27a80,transparent 68%),linear-gradient(0deg,#04192bd9,transparent 60%),repeating-linear-gradient(90deg,var(--j) 0 34px,transparent 34px 68px),var(--m)}
+#hub.copa.muro-lista{--m:#6e4634;--j:#573527}
+#hub.copa{overflow-x:hidden}
+#hub.copa .wrap{max-width:1100px;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#hub.copa .bar small{display:none}
+#hub.copa .bar button{min-height:46px;background:#0b1d28d9;border-color:#ffffff40}
+/* Letra de tiza: dos trazos corridos, como cuando se repasa. */
+#hub.copa .tiza{font:italic 900 clamp(28px,8vw,44px)/1 "Arial Black",Arial,sans-serif;letter-spacing:-.03em;color:var(--tiza);text-transform:none;margin:10px 0 6px;text-shadow:1.5px 1px 0 #ffffff40,0 2px 6px #0007;transform:rotate(-1.2deg);transform-origin:0 50%}
+#hub.copa h3.tiza{font-size:21px;margin:16px 0 8px}
+#hub.copa .bajada{margin:0 0 14px;color:var(--tiza);font-size:15px;text-shadow:0 1px 3px #000a}
+#hub.copa .go{min-height:52px;font-size:18px;box-shadow:0 4px 0 #a35a10}
+#hub.copa .go:active{transform:translateY(3px);box-shadow:0 1px 0 #a35a10}
+#hub.copa .suave{width:100%;margin-top:8px;background:#0b1d2880;font-size:14.5px;min-height:44px;padding:4px 14px}
+#hub.copa .shield{width:auto;height:100%}
+#hub.copa .mi{position:relative;display:inline-block;height:100%}#hub.copa .mi .astro{position:absolute;left:50%;top:-24%;width:36%;transform:translateX(-50%);fill:var(--oro);stroke:#3a2300;stroke-width:1.4}
+.trofeo .b,.trofeo .a{stroke:#141c28;stroke-width:4;stroke-linejoin:round}.trofeo .a{stroke:#141c28;stroke-width:9;stroke-linecap:round}.trofeo .l{stroke:#141c28;stroke-width:2.5;stroke-linecap:round;opacity:.75}
+/* Papel pegado: borde irregular apenas, sombra corta, arrugas suaves y cinta. */
+#hub.copa .afiche,#hub.copa .cartel{position:relative;background:linear-gradient(101deg,#ffffff38 0 18%,transparent 19% 47%,#00000012 48%,transparent 50% 78%,#ffffff2e 79%),var(--p);color:var(--t);box-shadow:0 1px 0 #ffffff80 inset,0 10px 18px -6px #000a,0 2px 4px #0006;border-radius:3px 5px 2px 6px}
+.cinta{position:absolute;top:-9px;left:50%;width:84px;height:22px;margin-left:-42px;background:#f7f0d0b8;border-left:2px dashed #ffffff90;border-right:2px dashed #ffffff90;transform:rotate(-3deg);z-index:2}
+#hub.copa small{letter-spacing:.05em;font-size:12.5px;color:inherit;font-weight:850}
+/* --- Lista ----------------------------------------------------------------------------------------------------- */
+.pared{display:grid;gap:22px;padding:6px 2px 10px}
+.a-potrero{--p:#f6d58f;--t:#3b1a0d;--a:#a32411}.a-barrio{--p:#dff0d3;--t:#0f352c;--a:#a8400f}.a-ciudad{--p:#cfdcfb;--t:#111a44;--a:#2c4fc4}.a-nacional{--p:#fff3cf;--t:#10263d;--a:#9a5b00}
+#hub.copa .afiche{display:grid;grid-template-columns:112px 1fr;gap:4px 14px;align-items:center;padding:20px 14px 14px 12px;transform:rotate(-.7deg)}
+#hub.copa .afiche:nth-child(even){transform:rotate(.8deg)}
+.afiche>.trofeo{width:112px;filter:drop-shadow(0 5px 3px #0005)}
+.afiche .letra{min-width:0}
+#hub.copa .afiche h3{font:italic 900 29px/.92 "Arial Black",Arial,sans-serif;letter-spacing:-.05em;text-transform:uppercase;margin:3px 0 6px;color:var(--a);overflow-wrap:normal}
+#hub.copa .afiche p{margin:0 0 5px;font-size:14px;line-height:1.3}#hub.copa .afiche .frase{font-weight:850;font-size:15px}
+#hub.copa .afiche .go{width:100%;margin-top:6px}
+#hub.copa .afiche .candado{background:#00000016;border:2px dashed currentColor;border-radius:8px;padding:9px 10px;margin:8px 0 0;font-weight:800}
+.cerrada>.trofeo{filter:brightness(0) opacity(.42)}#hub.copa .cerrada{filter:saturate(.55)}
+.sello{position:absolute;left:6px;bottom:16px;padding:5px 10px;border:3px solid #b3261e;color:#b3261e;border-radius:6px;font:900 14px/1 Arial,sans-serif;text-transform:uppercase;transform:rotate(-9deg);background:#fffbeee6}
+.marca{display:block;font-size:13px;font-weight:800;margin-bottom:4px}
+/* --- Cuadro ---------------------------------------------------------------------------------------------------- */
+.copas.cuadro{display:flex;flex-direction:column;height:calc(100dvh - 50px - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));min-height:420px}
+.rondas{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:6px 0 8px}
+#hub.copa .rondas button{min-height:44px;padding:2px;font-size:14.5px;border:0;border-bottom:3px solid #ffffff40;border-radius:8px 8px 0 0;background:#0000003d}#hub.copa .rondas button[aria-pressed=true]{background:var(--p);color:var(--t);border-color:var(--oro)}
+.llaves{flex:1;min-height:0;overflow:auto;scroll-snap-type:x proximity;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0 -16px;padding:0 16px;scrollbar-width:none;outline:0}.llaves::-webkit-scrollbar{display:none}
+#hub .llaves,#hub .llaves *{touch-action:pan-x pan-y}
+.grilla{display:grid;grid-template-columns:repeat(4,min(72vw,300px));grid-template-rows:repeat(16,minmax(39px,1fr));min-height:100%;width:max-content;padding-right:14vw}
+.cruce{grid-column:var(--pc);grid-row:var(--pr)/span var(--ps);position:relative;display:flex;flex-direction:column;justify-content:center;padding:4px 0;scroll-snap-align:center}
+.r1,.r2,.r3{padding-left:30px}
+#hub.copa .papel{background:linear-gradient(96deg,#ffffff40 0 30%,transparent 31% 70%,#0000000d 71%),var(--p);color:var(--t);border-radius:2px 4px 3px 5px;box-shadow:0 3px 7px -1px #0009;transform:rotate(var(--g,0deg));padding:2px 9px}
+#hub.copa .papel p{margin:0;height:31px;display:flex;align-items:center;gap:8px;font-size:15.5px;line-height:1}
+#hub.copa .papel p+p{border-top:1.5px dashed #0000002e}
+#hub.copa .papel .shield,#hub.copa .papel .mi{height:25px;width:23px;flex:none}#hub.copa .papel .mi .shield{width:100%}
+.papel b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.papel .sig{display:none}
+.papel i{font:900 18px/1 Arial,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}#hub.copa .papel i small{font-size:12.5px;margin-left:3px;letter-spacing:0}
+.papel .pierde{opacity:.72}.papel .pierde b{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--a)}
+.papel .gana b{font-weight:950}
+#hub.copa .mio .papel{background:linear-gradient(96deg,#ffffff60 0 30%,transparent 31%),#ffd23f;color:#2b1a00;box-shadow:0 0 0 3px #fff8e0,0 6px 14px #000a}
+.mio .yo b{text-decoration:none!important}.mio .papel .pierde{opacity:1}
+#hub.copa .hueco .papel{background:none;box-shadow:none;border:2.5px dashed #ffffff8c;border-radius:9px;transform:none}
+#hub.copa .hueco.camino .papel{border-color:var(--oro)}
+.papel .nadie{justify-content:center;font:900 19px/1 Arial,sans-serif;color:inherit}.hueco .nadie{color:#ffffffb5}#hub.copa .papel .hueco p+p,#hub.copa .hueco .papel p+p{border-color:#ffffff38}
+.llave{position:absolute;left:0;top:25%;height:50%;width:29px;overflow:visible}.llave path{fill:none;stroke:var(--tiza);stroke-width:3.2;stroke-dasharray:9 1.6 15 1.2 5 1;stroke-linecap:round;opacity:.72;vector-effect:non-scaling-stroke}
+.mio>.llave path,.camino>.llave path{stroke:var(--oro);opacity:1;stroke-width:4}
+.altar{position:absolute;left:calc(50% + 15px);bottom:calc(50% + 52px);width:150px;transform:translateX(-50%);filter:drop-shadow(0 8px 6px #0006)}
+.sorteo .r0 .papel{animation:pegar .34s cubic-bezier(.2,1.5,.5,1) both;animation-delay:calc(var(--d) + 120ms)}
+@keyframes pegar{from{opacity:0;transform:scale(1.5) rotate(7deg)}}
+.pie{flex:none;padding-top:10px;display:grid;gap:6px}#hub.copa .pie .go{width:100%}
+/* Dejar la copa: botón chico arriba y pregunta aparte, abajo. */
+.techo{position:relative;margin-top:10px}#hub.copa .dejar{position:absolute;right:0;top:0;min-height:44px;padding:4px 14px;font-size:14px;background:#0b1d28b0;border-color:#ffffff40}#hub.copa.v-cuadro .techo .tiza{padding-right:84px;min-height:44px;display:flex;align-items:center;margin:4px 0;font-size:clamp(24px,7vw,40px)}
+#hub.copa .pregunta{position:absolute;left:0;right:0;bottom:0;z-index:5;display:grid;gap:8px;padding:16px;border-radius:12px;background:var(--p);color:var(--t);box-shadow:0 0 0 200vmax #0009}#hub.copa .pregunta p{margin:0 0 4px;font-size:16px;line-height:1.35}#hub.copa .pregunta b{display:block;font-size:19px}#hub.copa .pregunta .go{width:100%}#hub.copa .pregunta .suave{color:var(--t);background:none;border:2px solid currentColor;margin:0}.copas.cuadro{position:relative}
+/* --- Previa ---------------------------------------------------------------------------------------------------- */
+#hub.copa .cartel{padding:22px 16px 14px;margin:16px 0 4px;transform:rotate(-.5deg)}
+.cinta.dos{top:auto;bottom:-10px;left:22%;transform:rotate(4deg)}
+#hub.copa .cabeza2{margin:0;text-align:center;font-weight:850;font-size:14px}
+#hub.copa .cartel h2{font:italic 900 clamp(36px,12vw,62px)/.9 "Arial Black",Arial,sans-serif;letter-spacing:-.06em;text-align:center;color:var(--a);margin:6px 0 12px;overflow-wrap:normal}
+.contra{margin-top:20px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;text-align:center}
+.contra>div{display:grid;justify-items:center;gap:6px;min-width:0}#hub.copa .contra .shield{height:86px}#hub.copa .contra .mi{height:86px}
+.contra b{font:900 17px/1.05 Arial,sans-serif;text-wrap:balance;max-width:100%}
+.contra em{font:italic 900 30px/1 "Arial Black",Arial,sans-serif;color:var(--t)}
+.contra.gol em{font-size:46px;letter-spacing:-.04em;white-space:nowrap}.contra.gol small{display:block;font-style:normal;margin-top:5px}#hub.copa .contra.gol :is(.shield,.mi){height:66px}
+#hub.copa .lema{text-align:center;font-size:16px;font-weight:850;margin:10px 0;line-height:1.3}.lema span{font-weight:600}
+.ficha{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:center;background:#00000012;border-radius:8px;padding:4px 12px 4px 6px}
+#hub.copa .ficha canvas{width:92px;margin:0;display:block}#hub.copa .ficha p{margin:0;font-size:14.5px;line-height:1.3}.ficha b{display:block;font-size:18px;margin:1px 0}
+.juego{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}#hub.copa .juego p{margin:0;font-size:14.5px;line-height:1.32}#hub.copa :is(.juego,.ficha,.queda,.recorrido) small{display:block;color:var(--a)}
+#hub.copa .historia{font-size:14.5px;line-height:1.35;margin:10px 0 0;border-top:2px dashed #0003;padding-top:9px}
+#hub.copa .enjuego{margin:0;color:var(--tiza);font-size:15px;line-height:1.35;text-align:center;text-shadow:0 1px 3px #000c;text-wrap:balance}
+.previa .pie,.ronda .pie,.afuera .pie,.fiesta .pie{position:sticky;bottom:0;--lx:max(16px,env(safe-area-inset-left));--rx:max(16px,env(safe-area-inset-right));margin:0 calc(-1*var(--rx)) 0 calc(-1*var(--lx));padding:16px var(--rx) max(12px,env(safe-area-inset-bottom)) var(--lx);background:linear-gradient(0deg,#0c0a10 calc(100% - 14px),#0c0a1000);z-index:3}
+.copas:is(.previa,.ronda,.afuera,.fiesta){display:flex;flex-direction:column;min-height:calc(100dvh - 46px - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)))}.copas:is(.previa,.ronda,.afuera,.fiesta)>.pie{margin-top:auto;margin-bottom:calc(-1*max(12px,env(safe-area-inset-bottom)))}
+/* --- Resultado de la ronda: los otros partidos llegan de a uno ---------------------------------------------------- */
+.otros{display:grid;grid-template-columns:1fr 1fr;gap:8px}#hub.copa .otros .papel{padding:1px 7px}#hub.copa .otros .papel p{height:29px;font-size:13.5px;gap:6px}#hub.copa .otros .papel .shield{height:22px;width:19px}
+#hub.copa .otros .ojo{box-shadow:0 0 0 3px var(--oro),0 4px 9px #0009}
+.goteo .papel{animation:pegar .3s cubic-bezier(.2,1.5,.5,1) both;animation-delay:calc(var(--i)*420ms + 500ms)}
+.goteo .papel i{animation:aparece .2s both;animation-delay:calc(var(--i)*420ms + 760ms)}
+.goteo~.pie .sigue{animation:aparece .3s both;animation-delay:calc(var(--n)*420ms + 700ms)}
+@keyframes aparece{from{opacity:0}}
+/* --- Consagración ------------------------------------------------------------------------------------------------ */
+.gloria{position:relative;z-index:1;text-align:center;color:var(--tiza)}
+.podio{position:relative;display:grid;place-items:center;padding:8px 0 2px;overflow:visible}
+.podio .grande{width:min(46vw,196px);position:relative;animation:levanta .7s cubic-bezier(.2,1.4,.5,1) both;filter:drop-shadow(0 12px 9px #0008)}
+@keyframes levanta{from{transform:translateY(70px) scale(.6);opacity:0}}
+.papelitos.luz{z-index:0}.rayos{position:absolute;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 178px);width:460px;height:460px;margin:-230px;border-radius:50%;background:repeating-conic-gradient(#ffe27a66 0 9deg,transparent 9deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 25%,transparent);mask:radial-gradient(closest-side,#000 25%,transparent);animation:gira 34s linear infinite}
+@keyframes gira{to{transform:rotate(1turn)}}
+.copas.fiesta{position:relative;z-index:1}
+#hub.copa .gloria h2{font:italic 900 clamp(42px,13vw,76px)/.92 "Arial Black",Arial,sans-serif;letter-spacing:-.07em;color:var(--oro);margin:2px 0 6px;text-shadow:0 .06em 0 #7a3c00,0 .1em .16em #000a;overflow-wrap:normal}
+#hub.copa .club2{margin:0;display:flex;gap:10px;align-items:center;justify-content:center;font-size:21px;font-weight:950;height:40px}
+#hub.copa .recorrido{list-style:none;padding:0;margin:8px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.recorrido li{background:var(--p);color:var(--t);border-radius:4px;padding:6px 2px;display:grid;justify-items:center;gap:3px;box-shadow:0 3px 6px #0007}#hub.copa .recorrido .shield{height:34px}.recorrido b{font:900 15px/1.1 Arial,sans-serif}#hub.copa .recorrido b small{color:inherit;letter-spacing:0;font-size:12px}
+#hub.copa .botin{background:#0b1d28c4;border-radius:12px;padding:10px 14px;margin-top:8px}#hub.copa .botin p{margin:4px 0;font-size:14.5px;line-height:1.35}#hub.copa .botin b{color:var(--oro)}
+.papelitos{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.papelitos i{position:absolute;top:-24px;width:9px;height:15px;background:var(--c);border-radius:1px;animation:cae var(--t) linear infinite;animation-delay:var(--d);will-change:transform}
+@keyframes cae{to{transform:translate3d(var(--x),calc(100vh + 50px),0) rotate(760deg) rotateX(540deg)}}
+/* --- Eliminación: el afiche rasgado ------------------------------------------------------------------------------- */
+#hub.copa .cartel.roto{padding-bottom:34px;margin-bottom:0;clip-path:polygon(0 -20px,100% -20px,100% 88%,94% 93%,89% 89%,81% 97%,72% 91%,64% 98%,55% 92%,47% 99%,38% 92%,30% 97%,21% 90%,13% 96%,6% 91%,0 95%)}
+#hub.copa .queda{list-style:none;padding:0;margin:8px 0 14px;display:grid;gap:8px}
+#hub.copa .queda li{background:#0b1d28c4;color:var(--tiza);border-radius:10px;padding:9px 13px;font-size:15px;line-height:1.35}#hub.copa .queda small{color:var(--oro)}
+#hub.copa .deuda{display:flex;gap:12px;align-items:center}#hub.copa .deuda .shield{height:46px;flex:none}
+#hub.copa .afuera .suave{margin-top:2px}
+/* --- Acostado ------------------------------------------------------------------------------------------------------ */
+@media(orientation:landscape){
+ #hub.copa .wrap{max-width:none;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+ .copas{position:relative}
+ #hub.copa .tiza{font-size:27px;margin:6px 0 2px}
+ .copas.lista>.tiza,.copas.cuadro .techo{position:absolute;top:-46px;left:130px;right:130px;text-align:center;margin:0;height:44px;display:grid;place-items:center;pointer-events:none;transform:none}
+ .techo .rondas,.copas.lista .bajada,.afiche .frase{display:none}#hub.copa .techo .tiza{margin:0}
+ .pared{grid-template-columns:repeat(4,1fr);gap:14px;padding-top:16px;align-items:stretch}
+ #hub.copa .afiche{display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 10px 10px;gap:2px}
+ .afiche>.trofeo{width:auto;height:84px}.afiche .letra{flex:1;display:flex;flex-direction:column;width:100%}#hub.copa .afiche h3{font-size:21px;margin:1px 0 3px}#hub.copa .afiche p{font-size:12.5px;margin-bottom:3px;line-height:1.22}#hub.copa .afiche .frase{font-size:13px}
+ #hub.copa .afiche .go{margin-top:auto;min-height:46px;font-size:15px;padding:6px}#hub.copa .afiche .candado{margin-top:auto;padding:7px}
+ .sello{position:static;align-self:center;font-size:12px;padding:4px 7px;margin:2px 0 6px;transform:rotate(-3deg)}.marca{font-size:12px}
+ /* El cuadro entra entero: ocho cruces a cada lado y la final con el trofeo en el medio. */
+ .copas.cuadro{height:calc(100dvh - 60px - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));min-height:276px;margin-top:4px}
+ .llaves{margin:0;padding:0;overflow:hidden}
+ .grilla{width:100%;height:100%;padding:0;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,var(--centro,1.3fr)) repeat(3,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr))}
+ .cruce{grid-column:var(--lc);grid-row:var(--lr)/span var(--ls);padding:2px 0}
+ .r1.izq,.r2.izq{padding:0 0 0 18px}.r1.der,.r2.der{padding:0 18px 0 0}.r3{padding:0 20px}.llave{width:17px}.der>.llave{left:auto;right:0;transform:scaleX(-1)}.r3>.llave{display:none}
+ .r3::before,.r3::after{content:"";position:absolute;top:50%;width:18px;border-top:3px dashed #fff6e3b8}.r3::before{left:1px}.r3::after{right:1px}
+ .papel .nom{display:none}.papel .sig{display:block}#hub.copa .papel{padding:0 6px}#hub.copa .papel p{height:27px;gap:5px;font-size:14px}#hub.copa .papel .shield,#hub.copa .papel .mi{height:21px;width:19px}.papel i{font-size:15px}#hub.copa .papel i small{font-size:12px;margin-left:1px}
+ #hub.copa .r3 .papel p{height:30px;font-size:16px}#hub.copa .cuadro .pen{gap:3px;font-size:13.5px}#hub.copa .cuadro .pen :is(.shield,.mi){width:16px}#hub.copa :is(.r1,.r2) .papel{padding:0 4px}
+ .altar{left:50%;bottom:calc(50% + 38px);width:auto;height:min(31vh,112px)}
+ .cuadro .pie{position:absolute;bottom:0;left:50%;width:calc(1.5/7.5*100% + 60px);transform:translateX(-50%);padding:0;z-index:2}#hub.copa .cuadro .pie .go{min-height:46px;font-size:14px;padding:4px 8px;line-height:1.1}
+ .copas.cuadro .techo{margin:0;pointer-events:none;left:0;right:118px}#hub.copa.v-cuadro .techo .tiza{padding:0 0 0 90px;margin:0;font-size:25px;justify-content:center}#hub.copa .dejar{left:0;right:auto;top:0;pointer-events:auto}#hub.copa .pregunta{left:50%;right:auto;width:min(430px,100%);transform:translateX(-50%);bottom:auto;top:24px}
+ #hub.copa.v-cuadro .bar>div{visibility:hidden}.contra{margin-top:8px}
+ .previa .cartel{display:grid;grid-template-columns:1fr 1fr;gap:2px 20px;grid-template-areas:"a c" "b c" "v d" "v d" "l h";align-items:start}
+ .previa .cabeza2{grid-area:a}#hub.copa .previa .cartel h2{grid-area:b;font-size:33px;margin:2px 0 6px}.previa .contra{grid-area:v}.previa .lema{grid-area:l}.previa .ficha{grid-area:c}.previa .juego{grid-area:d;margin-top:6px}.previa .historia{grid-area:h}
+
+ #hub.copa .contra :is(.shield,.mi),#hub.copa .contra.gol :is(.shield,.mi){height:58px}#hub.copa .previa .contra{gap:4px}#hub.copa .previa .cartel{padding:15px 16px 8px;margin:12px 0 10px}#hub.copa .previa .lema{margin:6px 0;font-size:14.5px}#hub.copa .previa :is(.ficha p,.juego p,.historia){font-size:13.5px;line-height:1.27}#hub.copa .previa .historia{margin-top:6px;padding-top:6px}#hub.copa .ficha canvas{width:66px}.ficha{grid-template-columns:66px 1fr}.ficha b{font-size:16px}
+ .previa .pie,.ronda .pie{grid-template-columns:1fr 270px;align-items:center;gap:14px}.previa .enjuego,.ronda .enjuego{text-align:left!important}
+ .copas:is(.ronda,.afuera)>.cartel{margin:12px 0 10px!important}
+ #hub.copa .copas.ronda,#hub.copa .copas.afuera{display:grid;grid-template-columns:.8fr 1.2fr;grid-template-rows:auto 1fr auto;gap:0 18px}
+ .ronda>.tiza:first-child,.afuera>.tiza{grid-column:1/-1;position:absolute;top:-46px;left:150px;right:130px;text-align:center;height:44px;display:grid;place-items:center;margin:0!important}
+ .ronda>.mientras{display:none}.ronda>.cartel,.afuera>.cartel{grid-column:1;grid-row:1/3;align-self:start}.ronda>.otros{grid-column:2;grid-row:1/3;margin:12px 0;align-content:start}.ronda>.pie,.afuera>.pie{grid-column:1/-1;grid-row:3}
+ .otros{gap:7px}.otros .papel .nom{display:block}.otros .papel .sig{display:none}#hub.copa .otros .papel p{height:25px;font-size:13.5px}
+ #hub.copa .queda{grid-column:2;grid-row:1/3;margin:12px 0;gap:6px;align-content:start}#hub.copa .queda li{padding:6px 12px;font-size:14px}
+ .afuera .pie{grid-template-columns:1fr 1fr}#hub.copa .afuera .suave{margin:0;min-height:52px}
+ .gloria{display:grid;grid-template-columns:minmax(190px,.6fr) 1.4fr;align-items:center;gap:14px}.podio .grande{width:auto;height:min(54vh,230px)}.gloria .cabeza2,.gloria .lema{display:none}#hub.copa .gloria h2{font-size:42px;margin:0 0 2px}#hub.copa .club2{height:32px;font-size:18px}.rayos{left:22%;top:50%}
+ #hub.copa .recorrido li{grid-template-columns:auto auto;padding:5px;align-items:center;justify-content:center}.recorrido small{grid-column:1/-1}#hub.copa .recorrido .shield{height:28px}#hub.copa .botin{padding:6px 12px;margin-top:6px}#hub.copa .botin p{font-size:13px;margin:2px 0;line-height:1.25}
+ .fiesta .pie{padding-top:10px!important}
+}
+@media(orientation:portrait) and (max-width:389px){#hub.copa .afiche{grid-template-columns:92px 1fr;gap:4px 10px}.afiche>.trofeo{width:92px}#hub.copa .afiche h3{font-size:25px}#hub.copa .contra .shield,#hub.copa .contra .mi{height:70px}}
+@media(prefers-reduced-motion:reduce){.sorteo .papel,.goteo .papel,.goteo .papel i,.goteo~.pie .sigue,.podio .grande,.rayos{animation:none!important}.papelitos i{animation:none;top:auto;bottom:calc(var(--x)*.2 + 10px)}}
+/* Pantallas bajas: lo que importa entra sin deslizar. */
+@media(orientation:portrait) and (max-height:760px){.altar{width:100px}.podio .grande{width:122px}.podio{padding:0}.papelitos .rayos{top:calc(max(12px,env(safe-area-inset-top)) + 124px)}#hub.copa .cartel{padding:16px 14px 10px}.contra{margin-top:10px}#hub.copa .contra :is(.shield,.mi){height:62px}#hub.copa .contra.gol :is(.shield,.mi){height:50px}.contra.gol em{font-size:38px}#hub.copa .lema{margin:6px 0;font-size:15px}
+ .ronda .mientras{display:none}.otros .papel .nom{display:none}.otros .papel .sig{display:block}#hub.copa .otros .papel p{height:24px}.otros{gap:6px;margin-top:8px}
+ #hub.copa .ficha canvas{width:70px}.ficha{grid-template-columns:70px 1fr}#hub.copa :is(.juego p,.ficha p,.historia,.enjuego){font-size:13.5px;line-height:1.27}.recorrido .shield{height:28px!important}}
+@media(orientation:landscape) and (max-width:780px){.grilla{--centro:1.25fr}.r1.izq,.r2.izq{padding-left:12px}.r1.der,.r2.der{padding-right:12px}.r3{padding:0 9px}.llave{width:11px}.r3::before,.r3::after{width:8px}#hub.copa .cuadro .papel{padding:0 4px}#hub.copa .cuadro .papel p{gap:3px;font-size:12.5px}#hub.copa .cuadro :is(.r1,.r2) .papel{padding:0 3px}#hub.copa .cuadro :is(.r1,.r2) .papel :is(.shield,.mi){width:14px}#hub.copa .cuadro .pen :is(.shield,.mi){display:none}#hub.copa .r3 .papel p{font-size:13px;gap:3px}.papel .sig{letter-spacing:-.03em}.afiche>.trofeo{height:58px}.afiche .datos{display:none}#hub.copa .afiche{padding:10px 7px 8px}#hub.copa .afiche small{letter-spacing:0;font-size:12px}#hub.copa .afiche .candado{font-size:12px;padding:5px}#hub.copa .afiche h3{font-size:19px}}
+@media(orientation:portrait) and (max-height:700px){.historia.sola,.historia span{display:none}#hub.copa .afuera .cartel{margin-top:10px}#hub.copa .queda li{padding:6px 12px;font-size:14px;line-height:1.27}#hub.copa .queda{margin:4px 0;gap:6px}}
+/* Acostado y bajo (iPhone SE): la previa entra entera; la historia se guarda para las pantallas con lugar. */
+@media(orientation:landscape) and (max-height:389px){.previa .historia{display:none}#hub.copa .previa .cartel{grid-template-areas:"a c" "b c" "v d" "v d" "l d";margin-bottom:4px;padding-bottom:6px}#hub.copa .previa .contra :is(.shield,.mi){height:44px}#hub.copa .previa .contra b{font-size:15px}#hub.copa .previa .cartel h2{font-size:27px;margin:0 0 2px}#hub.copa .previa .lema{margin:4px 0;font-size:13.5px}#hub.copa .previa :is(.ficha p,.juego p){font-size:12.5px;line-height:1.22}#hub.copa .previa .ficha canvas{width:54px}.previa .ficha{grid-template-columns:54px 1fr}.previa .ficha b{font-size:15px}#hub.copa .previa .enjuego{font-size:12.5px}#hub.copa .previa .pie{padding-top:14px}#hub.copa .previa .pie .go{min-height:46px}}
