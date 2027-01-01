@@ -135,7 +135,7 @@ function recorte(c){
   :w>0?d>=3?elige(['Fiesta completa ante '+rival,'Llovieron goles en el barrio']):!l.away?elige(['Candado en el arco y triunfo','No pasó nadie: ganó en cero']):elige(['Ganó y el barrio no durmió','Triunfo para contar en la panadería','Otra alegría en la esquina'])
   :w?d<=-3?elige(['Hoy mejor leer el horóscopo','Tarde para usar de abono']):elige(['Perdió, pero ya pidió revancha','Le faltó un poco y le sobró garra','Tropezón que no es caída'])
   :elige(['Empate con gusto a asado','Uno para cada lado de la calle'])
- return {t,pie:esClasico(f)?'Historial con Sur: '+historial(c).join(' – ')+' (ganados, empatados, perdidos'+(c.seen['clasico-viejo']?', de los anotados':'')+')':''}
+ return {t,pie:esClasico(f)?(([g,e,d])=>'Historial con Sur: ganaste '+g+', empataste '+e+' y perdiste '+d+(c.seen['clasico-viejo']?' (los anotados)':''))(historial(c)):''}
 }
 
 // ---- Otro más ------------------------------------------------------------------------------------------------------

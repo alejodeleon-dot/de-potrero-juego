@@ -19,3 +19,4 @@
 .lf-paso output{min-width:40px;text-align:center;font:400 24px/1 'Cla Alfa Slab One',serif}
 .lf-pie{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}#labfut .lf-ok{display:grid;place-items:center;min-height:46px;border:3px solid var(--osc);border-radius:14px;background:linear-gradient(#a6ec5b,#58bf33 52%,#3fa528 54%,#2f8f22);box-shadow:0 3px 0 #0005,inset 0 2px 0 #ffffff80}#labfut .lf-ok.rojo{background:linear-gradient(#ff8f78,#e5402f 52%,#cf2d25 54%,#b3201f)}
 @media(orientation:landscape){#labfut{grid-template:minmax(0,1fr)/minmax(0,1fr) min(50%,430px)}.lf-escenario{border-bottom:0;border-right:3px solid var(--osc)}.lf-mesa{padding-right:env(safe-area-inset-right)}.lf-zoom{top:auto;bottom:66px}.lf-escenario .lf-nombre{max-width:60%}}
+.lf-minis.gen{grid-template-columns:repeat(3,minmax(0,1fr))}#labfut .lf-minis.gen .lf-mini canvas{height:128px}

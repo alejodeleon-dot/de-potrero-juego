@@ -335,6 +335,13 @@ function cartel(x,y,w,h,texto,fondo,letra,luz=false){
 }
 const AVISOS=[['ALMACÉN TITA','#c8452f','#fff4d8'],['GOMERÍA EL RULO','#1f4f73','#ffd45c'],['PIZZA LA PUNTUAL','#f2b93b','#5a1f1a'],['TORNILLO LOCO','#21705c','#fdf6dc'],['HELADOS PINGO','#e9e4d4','#b93a5b'],['RADIO VEREDA','#5b3a78','#ffe08a']]
 const LEDS=[['DE POTRERO','#0d2f4a','#7df0ff'],['YERBA LA RONDA','#13402a','#c9ff8a'],['FIDEOS NONA','#4a1022','#ffd0a0'],['MATE CLUB','#2b1a52','#ffcb40']]
+// En tu cancha, los carteles de la tribuna muestran las marcas con contrato (marcas.js). Con una sola se alternan con los avisos de siempre. Se pintan al hornear la lámina, nunca por cuadro.
+const misMarcas=()=>venue==='propio'&&typeof Marcas!=='undefined'&&typeof mapaClasico==='function'&&mapaClasico()?Marcas.enCancha(club):[]
+function lona(k,x,y,w,h,...viejo){
+ const L=misMarcas(),id=L.length>1||L.length&&k%2===0?L[(L.length>1?k:k/2)%L.length]:null
+ if(!id||!Marcas.pinta(c,id,x,y,w,h))return cartel(x,y,w,h,...viejo)
+ c.strokeStyle=BLACK;c.lineWidth=2.4;c.strokeRect(x+1,y+1,w-2,h-2)
+}
 function arbol(x,y,s,n,hojas){
  c.save();c.translate(x,y);c.scale(s,s);c.lineWidth=3
  c.beginPath();c.moveTo(-15,4);c.quadraticCurveTo(-9,-70,-30,-150);c.lineTo(-14,-152);c.lineTo(0,-105);c.lineTo(20,-160);c.lineTo(33,-152);c.quadraticCurveTo(8,-70,19,4);c.closePath();c.fillStyle='#6f4a36';c.fill();c.strokeStyle=BLACK;c.stroke();line(-4,-10,-3,-90,'#0000002e',7)
@@ -441,7 +448,7 @@ const DEFRENTE={
  vecinos(w,v,f,loc,vis){
   malla(0,0,w,168);for(const x of [2,212]){line(x,0,x,-182,BLACK,11);line(x,0,x,-182,'#9b8d86',6.4)}line(0,-168,w,-168,BLACK,7);line(0,-168,w,-168,'#b8a99c',3.6)
   const P={parado:true},uno=(x,s,k,o)=>vino(k)&&vecino(x,0,s,k,f,{...P,...o}),mate=f<2
-  if(v===0){uno(60,1.28,3,{mate});uno(118,1.32,8);uno(330,1.25,14)}
+  if(v===0){const M=misMarcas();if(M.length){c.save();c.translate(226,-100);for(const x of [-60,60])line(x,-40,x,-66,BLACK,3);lona(0,-82,-46,164,72,'','#fff','#fff');c.restore()}uno(60,1.28,3,{mate});uno(118,1.32,8);uno(330,1.25,14)}
   if(v===1){reposera(84,0,1.22,21,f,{vacia:!vino(21)});reposera(168,0,1.22,25,f,{mate,vacia:!vino(25)});c.lineWidth=2.6;rect(226,-36,50,36,'#d8473a',BLACK);rect(222,-46,58,12,'#f6f1e2',BLACK);perro(352,0,1.05,f)}
   if(v===2){c.save();c.translate(212,-96);cartel(-166,-46,332,82,venue==='propio'?miClub():'ACÁ SE JUEGA',venue==='propio'?loc[0]:'#f4ead0',venue==='propio'?loc[1]:loc[0]===roses[0]?'#a5281f':'#0b6f74');c.restore();uno(24,1.24,31)}
   if(v===3){uno(70,1.3,41);bandera(104,-60,1.25,f,loc,122);uno(150,1.28,46,{chico:true});uno(206,1.28,52,{chico:true});uno(300,1.3,55);uno(356,1.26,61)}
@@ -454,7 +461,7 @@ const DEFRENTE={
   for(let r=2;r>=0;r--){const z=52+r*56;rect(0,-z,w,13,'#c69a62');rect(0,-z,w,3,'#eec98e');rect(0,-z+13,w,5,'#0000005a');for(let x=140*((r+v)%2)+70;x<w;x+=210)line(x,-z,x,-z+13,'#7a5a36',2)
    filaDeFrente(w,z,1.22,60,v,r,f,v===3?'vis':'loc',.86)}
   if(v===1)bandera(208,-120,1.3,f,loc,130);if(v===3)bandera(300,-120,1.2,f,vis,120)
-  for(let i=0;i<2;i++)cartel(i*210,-48,210,48,...AVISOS[(v*2+i)%6])
+  for(let i=0;i<2;i++)lona(v*2+i,i*210,-48,210,48,...AVISOS[(v*2+i)%6])
  },
  // Cemento: escalones a la vista, boca de salida, baranda pintada y el nombre del club.
  cemento(w,v,f,loc,vis){
@@ -466,8 +473,8 @@ const DEFRENTE={
   rect(0,-336,w,20,'#c5c0b3',BLACK);for(let x=0;x<w;x+=42)rect(x,-333,20,14,loc[(x/42)%2|0])
   for(const x of [52,262]){line(x,-336,x,-392,BLACK,6);line(x,-336,x,-392,'#e9e4d6',3);c.lineWidth=2;c.beginPath();c.moveTo(x,-392);c.lineTo(x+40+[0,4,-5,5,0][f],-382+[0,-3,4,-4,1][f]);c.lineTo(x,-368);c.closePath();c.fillStyle=loc[x>100?1:0];c.fill();c.strokeStyle=BLACK;c.stroke()}
   if(v===1){bandera(110,-150,1.35,f,loc,124,96);bandera(320,-90,1.25,f,loc,120)}if(v===3)bandera(210,-150,1.3,f,vis,120,96)
-  if(v===0||v===2){rect(0,-58,w,58,loc[0]);rect(0,-58,w,5,loc[1]);rect(0,-9,w,9,'#00000030');c.save();if(v)cartel(60,-48,300,40,...AVISOS[1]);else{c.fillStyle=loc[1];c.textAlign='center';let z=36;c.font='italic 900 36px Arial';const m=c.measureText(miClub())?.width||w;if(m>w-40)c.font='italic 900 '+(z=36*(w-40)/m)+'px Arial';c.fillText(miClub(),w/2,-18)}c.restore()}
-  else for(let i=0;i<2;i++)cartel(i*210,-54,210,54,...AVISOS[(v+i*2)%6])
+  if(v===0||v===2){rect(0,-58,w,58,loc[0]);rect(0,-58,w,5,loc[1]);rect(0,-9,w,9,'#00000030');c.save();if(v)lona(0,60,-50,300,46,...AVISOS[1]);else{c.fillStyle=loc[1];c.textAlign='center';let z=36;c.font='italic 900 36px Arial';const m=c.measureText(miClub())?.width||w;if(m>w-40)c.font='italic 900 '+(z=36*(w-40)/m)+'px Arial';c.fillText(miClub(),w/2,-18)}c.restore()}
+  else for(let i=0;i<2;i++)lona(v===1?1+i:3-i,i*210,-54,210,54,...AVISOS[(v+i*2)%6])
  },
  // Techada: butacas del club, cinco filas, palcos con luz, columnas y techo con el frente pintado.
  techada(w,v,f,loc,vis){
@@ -481,7 +488,7 @@ const DEFRENTE={
   if(!(v%2)){c.fillStyle=loc[1];c.textAlign='center';let z=30;c.font='italic 900 30px Arial';const m=c.measureText(miClub())?.width||w;if(m>w-40)c.font='italic 900 '+(z=30*(w-40)/m)+'px Arial';c.fillText(miClub(),w/2,-472)}
   for(const x of [6]){line(x,-54,x,-456,BLACK,13);line(x,-54,x,-456,'#eef2f3',8);line(x,-456,x+46,-500,BLACK,8)}
   if(v===0){bandera(150,-150,1.35,f,loc,126,100);bandera(340,-210,1.2,f,loc,120)}if(v===2)bandera(240,-170,1.4,f,loc,126,104);if(v===3)bandera(200,-170,1.3,f,vis,120,96)
-  rect(0,-60,w,60,'#0c1a2c');cartel(0,-54,210,54,...LEDS[v],true);cartel(210,-54,210,54,v%2?miClub():LEDS[(v+2)%4][0],v%2?loc[0]:LEDS[(v+2)%4][1],v%2?loc[1]:LEDS[(v+2)%4][2],true)
+  rect(0,-60,w,60,'#0c1a2c');lona(v*2,0,-54,210,54,...LEDS[v],true);if(v%2)cartel(210,-54,210,54,miClub(),loc[0],loc[1],true);else lona(v*2+1,210,-54,210,54,...LEDS[(v+2)%4],true)
  },
  ciudad(w,v,f,loc,vis){
   rect(0,-338,w,338,'#1a2546')
@@ -643,7 +650,7 @@ function hornearSombras(inclina){
  Object.assign(laminas.sombras,{cw:W*R,ch:H*R,x0,y0,W,H})
 }
 // Todo lo de una cancha se hornea una vez, al entrar. La firma dice cuándo hay que rehacerlo.
-const firmaGente=()=>lugar().firma+'/'+homeKit().join()+'/'+foe.kit.join()+'/'+miClub()+'/'+Math.round(lleno*10)+resLejos()
+const firmaGente=()=>lugar().firma+'/'+homeKit().join()+'/'+foe.kit.join()+'/'+miClub()+'/'+Math.round(lleno*10)+resLejos()+misMarcas().join()
 let firmaHecha='',firmaSombra='',horneadas=0 // horneadas: cuántas veces se rehizo algo; las capas de la escena se enteran por acá
 function hornearLugar(){
  alDia()

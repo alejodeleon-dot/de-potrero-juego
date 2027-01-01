@@ -23,13 +23,13 @@ F.mat=(h,tipo='tela')=>de(h+tipo,()=>{
 const n=v=>Math.round(v*10)/10
 F.curva=(P,cerrada=true,k=.36)=>{const N=P.length;if(N<2)return ''
  const tan=i=>{if(P[i][2]===0)return null;if(!cerrada&&(i===0||i===N-1))return null;const a=P[(i+N-1)%N],b=P[(i+1)%N],x=b[0]-a[0],y=b[1]-a[1],L=Math.hypot(x,y)||1;return [x/L,y/L]}
- let d='M'+n(P[0][0])+' '+n(P[0][1]);const M=cerrada?N:N-1
+ const D=F.directo?new Path2D():null;let d='';if(D)D.moveTo(P[0][0],P[0][1]);else d='M'+n(P[0][0])+' '+n(P[0][1]);const M=cerrada?N:N-1
  for(let i=0;i<M;i++){const a=P[i],b=P[(i+1)%N],s=Math.hypot(b[0]-a[0],b[1]-a[1])*k,t=tan(i),u=tan((i+1)%N)
-  if(!t&&!u){d+='L'+n(b[0])+' '+n(b[1]);continue}
+  if(!t&&!u){if(D)D.lineTo(b[0],b[1]);else d+='L'+n(b[0])+' '+n(b[1]);continue}
   // En la punta de una curva abierta, el trazo sale mirando al punto siguiente.
   const c=t?[a[0]+t[0]*s,a[1]+t[1]*s]:[a[0]+(b[0]-(u?u[0]*s:0)-a[0])*.33,a[1]+(b[1]-(u?u[1]*s:0)-a[1])*.33],e=u?[b[0]-u[0]*s,b[1]-u[1]*s]:[b[0]+(a[0]+(t?t[0]*s:0)-b[0])*.33,b[1]+(a[1]+(t?t[1]*s:0)-b[1])*.33]
-  d+='C'+n(c[0])+' '+n(c[1])+' '+n(e[0])+' '+n(e[1])+' '+n(b[0])+' '+n(b[1])}
- return d+(cerrada?'Z':'')}
+  if(D)D.bezierCurveTo(c[0],c[1],e[0],e[1],b[0],b[1]);else d+='C'+n(c[0])+' '+n(c[1])+' '+n(e[0])+' '+n(e[1])+' '+n(b[0])+' '+n(b[1])}
+ if(D){if(cerrada)D.closePath();return D}return d+(cerrada?'Z':'')}
 // Pincelada que engorda y afina: a lo largo de los puntos, con ancho en cada tercio.
 F.pincel=(P,w,ini=.15,fin=.05)=>{const A=[],B=[],N=P.length
  let L=[0];for(let i=1;i<N;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const T=L[N-1]||1
@@ -47,17 +47,19 @@ F.Hoja=class{
  grupo(Z,w=this.fuera){Z=Z.filter(Boolean);const D=Z.map(z=>this.dibuja(z.p))
   Z.forEach((z,i)=>{if(z.w!==0)this.ops.push({d:D[i],s:z.m.t,w:(z.w||w)})})
   Z.forEach((z,i)=>this.ops.push({d:D[i],f:z.f||z.m.b}))
-  Z.forEach((z,i)=>{if(z.dentro?.length){this.ops.push({c:D[i]});for(const q of z.dentro)this.interior(q);this.ops.push({c:0})}})}
+  Z.forEach((z,i)=>{if(z.dentro?.length&&z.libre){for(const q of z.dentro)this.interior(q)}else if(z.dentro?.length){this.ops.push({c:D[i]});for(const q of z.dentro)this.interior(q);this.ops.push({c:0})}})}
  pieza(z,w){this.grupo([z],w)}
  interior(q){if(!q)return;if(q.haz)return q.haz();if(q.linea)this.ops.push({d:F.curva(this.en(q.linea),false),s:q.f,w:q.w,pl:q.pl});else if(q.pincel)this.ops.push({d:F.pincel(this.en(q.pincel),q.w,q.ini,q.fin),f:q.f});else this.ops.push({d:this.dibuja(q.p,q.k),f:q.f,o:q.o})}
  raya(P,w,f,ini,fin){this.ops.push({d:F.pincel(this.en(P),w,ini,fin),f})}
+ linea(P,w,f,pl){this.ops.push({d:F.curva(this.en(P),false),s:f,w,pl})}
  mancha(P,f,o){this.ops.push({d:this.dibuja(P),f,o})}
 }
-// ---- Salida a Canvas y a SVG
+// ---- Salida a Canvas y a SVG. En la cancha los trazos ya nacen como Path2D (F.directo): se ahorra escribirlos y volver a leerlos.
+const camino=d=>typeof d==='string'?new Path2D(d):d
 F.pinta=(g,ops)=>{g.lineJoin='round';g.lineCap='round'
- for(const o of ops){if(o.g!==undefined)continue
-  if(o.c!==undefined){if(o.c){g.save();g.clip(o.P||=new Path2D(o.c))}else g.restore();continue}
-  const p=o.P||=new Path2D(o.d);if(o.o)g.globalAlpha=o.o
+ for(const o of ops){if(o.g!==undefined)continue;if(o.haz){o.haz(g);continue}
+  if(o.c!==undefined){if(o.c){g.save();g.clip(o.P||=camino(o.c))}else g.restore();continue}
+  const p=o.P||=camino(o.d);if(o.o)g.globalAlpha=o.o
   if(o.f){g.fillStyle=o.f;o.e?g.fill(p,'evenodd'):g.fill(p)}if(o.s){g.lineWidth=o.w;g.lineCap=o.pl?'butt':'round';g.strokeStyle=o.s;g.stroke(p)}
   if(o.o)g.globalAlpha=1}}
 F.aSVG=(ops,{caja=[-200,-690,400,720],fondo='',titulo='Futbolista',pre='f'}={})=>{let c=0,s='',defs=''

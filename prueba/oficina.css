@@ -192,7 +192,7 @@
 #oficina.of-tienda .of-body{flex-direction:row}#oficina .of-kiosco{flex:1 1 0;display:flex;flex-direction:column;min-width:0}#oficina .of-vidriera{flex:1;height:auto;min-height:0}#oficina .of-toldo{height:14px}#oficina .of-mostrador{flex:1.1 1 0;overflow:hidden auto;padding-bottom:4px}#oficina .of-elige{padding:5px 10px 7px;flex-wrap:wrap}#oficina .of-elige p{display:none}
 #oficina .of-calle{margin-left:-10px;padding-left:10px;height:158px;padding-top:10px}#oficina .of-vallas{max-width:560px}#oficina .of-valla{height:112px!important}
 #oficina .of-seguir{position:static}
-#oficina.of-resumen .of-body{display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);overflow:hidden auto}
+#oficina.of-resumen .of-body{display:grid;grid-template:minmax(min-content,1fr) auto/minmax(0,1fr);overflow:hidden auto}#oficina.of-resumen .of-seguir{position:sticky;bottom:calc(-1*var(--b));z-index:2;padding-block:5px;background:var(--dp-pizarra)}
 #oficina .of-fin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:space-evenly;gap:7px 10px}#oficina .of-marcador{grid-column:1/3;display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left}#oficina .of-marcador>small{display:none!important}#oficina .of-marcador h2{font-size:25px}#oficina .of-tantos{margin:0}#oficina .of-tantos strong{font-size:27px;white-space:nowrap}
 #oficina .of-heroe,#oficina .of-ganaste,#oficina .of-cambio,#oficina .of-sigue{padding:6px 10px}#oficina .of-heroe .of-foto.grande{width:62px;height:62px}#oficina .of-momentos{display:none}#oficina .of-suma svg{width:28px;height:28px}#oficina .of-suma strong{font-size:25px}
 #oficina .of-seguir .grande{min-height:50px;font-size:18px}
@@ -221,3 +221,10 @@
 /* acostado hay cuatro en fila: más chicos, para que la energía de uno no quede debajo del otro */
 @media(orientation:landscape){#oficina .of-pasto .of-foto{width:47px;height:43px}#oficina .of-pasto .of-nom{line-height:17px;font-size:12px}#oficina .of-pasto .of-foto em{font-size:21px;left:-13px;top:5px}}
 @media(orientation:landscape) and (max-height:389px){#oficina .of-pasto .of-foto{width:41px;height:38px}#oficina .of-pasto .of-nom{line-height:16px}}
+/* Acceso a las camisetas y el escudo (solo Potrero Clásico). */
+#oficina .of-club{flex:none;margin-left:auto;min-height:44px;display:flex;align-items:center;gap:6px;padding:0 10px 0 8px;border-radius:10px;background:#ffffff1f;color:var(--dp-cal);font-size:14px;font-weight:600}#oficina .of-club svg{width:26px;height:26px}#oficina .of-club+.of-caja{margin-left:10px}
+@media(orientation:portrait){#oficina .of-club{flex-direction:column;justify-content:center;gap:1px;padding:2px 5px;font-size:12px;line-height:1}#oficina .of-club svg{width:24px;height:24px}#oficina.of-plantel .of-top h2:has(+.of-club){font-size:26px}#oficina .of-club+.of-caja{margin-left:4px}}
+@media(max-width:400px){#oficina.of-plantel .of-top h2:has(+.of-club){font-size:22px}}
+
+/* Botones secundarios del resumen: claros, porque van sobre el fondo oscuro. */
+#oficina .of-seguir .of-b.cel{background:var(--cream);color:var(--dp-tinta);box-shadow:none}

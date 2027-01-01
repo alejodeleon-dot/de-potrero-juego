@@ -43,7 +43,9 @@ const ARCOS=[{name:'El de antes',n:0},{name:'3 jugadores',n:3},{name:'4 jugadore
  {name:'Según el formato',get n(){return ARCO_FORMATO[format]||4}}]
 const ARCO_FORMATO={5:2.5,7:4,9:4.4,11:5}
 const CIRCULOS=[{name:'El de antes',n:0},{name:'5 jugadores',n:5},{name:'10 jugadores',n:10},{name:'En proporción',n:0,largo:.2}] // largo: diámetro como parte del largo de la cancha
-const prefs={v:5,tempo:3,cam:3,arco:3,circulo:3,circuloVisto:1,style:'clasico',arte:PRUEBA?'clasico':'original',claCam:'35',claRen:'c',claBot:'c',claLet:'alfa',claLab:false,names:false,edge:false,correrBoton:1,venue:'potrero',quality:0,fps:0,mute:false,volFx:.7,volCrowd:.7,volUi:.35}
+// Qué futbolistas se ven: 'original' (los del juego, con prefs.style), 'ilustrado' o 'nuevo' (Clásico). Vacío: nuevo en Potrero Clásico, original en la otra dirección.
+const GENTE=['original','ilustrado','nuevo'],gente=()=>prefs.gente||(prefs.arte==='clasico'?'nuevo':'original')
+const prefs={gente:'',v:5,tempo:3,cam:3,arco:3,circulo:3,circuloVisto:1,style:'clasico',arte:PRUEBA?'clasico':'original',claCam:'35',claRen:'c',claBot:'c',claLet:'alfa',claLab:false,names:false,edge:false,correrBoton:1,venue:'potrero',quality:0,fps:0,mute:false,volFx:.7,volCrowd:.7,volUi:.35}
 function loadPrefs(){
  try{
   const d=JSON.parse(localStorage.getItem(settingsKey))||{}
@@ -62,7 +64,7 @@ function loadPrefs(){
   if(typeof d.mute==='boolean')prefs.mute=d.mute
   for(const k of ['volFx','volCrowd','volUi'])if(Number.isFinite(d[k]))prefs[k]=Math.max(0,Math.min(1,d[k]))
   const uno=(k,L)=>{if(L.includes(d[k]))prefs[k]=d[k]}
-  uno('quality',[0,1,2,3]);uno('fps',[0,30,60]);if(d.venue==='estadio')d.venue='ciudad';uno('venue',['propio','potrero','barrio','ciudad','nacional']);uno('arte',['original','clasico']);uno('claCam',['antes','25','35','45']);uno('claRen',['a','b','c']);uno('claBot',['a','b','c']);uno('claLet',['alfa','bowlby','bree','lilita','roboto','luckiest']);uno('claLab',[false,true]);uno('style',['clasico','equilibrada','simpatica','atletica','atletica2','flash2000'])
+  uno('quality',[0,1,2,3]);uno('fps',[0,30,60]);if(d.venue==='estadio')d.venue='ciudad';uno('venue',['propio','potrero','barrio','ciudad','nacional']);uno('arte',['original','clasico']);uno('gente',GENTE);uno('claCam',['antes','25','35','45']);uno('claRen',['a','b','c']);uno('claBot',['a','b','c']);uno('claLet',['alfa','bowlby','bree','lilita','roboto','luckiest']);uno('claLab',[false,true]);uno('style',['clasico','equilibrada','simpatica','atletica','atletica2','flash2000'])
  }catch{}
  tempoIndex=prefs.tempo
 }

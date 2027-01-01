@@ -55,7 +55,11 @@ function extras(d){
  // Listas de identificadores: sin repetidos ni textos raros, y con las más nuevas si sobran.
  const ids=(x,max,ok=()=>true)=>[...new Set(Array.isArray(x)?x.filter(v=>okStr(v,90)&&ok(v)):[])].slice(-max),mio=p=>d.team.some(u=>u.pid===p),copa=k=>TORNEOS.some(t=>t.id===k)
  const metas=Object.values(DEALS).map(x=>x.goal)
- d.sponsors=[0,1,2].map(i=>{const b=Array.isArray(d.sponsors)?d.sponsors[i]:null;return plain(b)&&BRANDS.some(x=>x.id===b.brand)&&okNum(b.left,99)&&b.left&&okNum(b.per,5000)&&metas.includes(b.goal??null)?{...b,goal:b.goal??null}:null})
+ // Un contrato viejo trae cuatro datos y sigue igual. Los de la cuenta nueva pasan de a uno: lo dañado se cae y el contrato queda en pie.
+ const cuida=(b,q)=>{if(okNum(b.pide,99)&&b.pide&&okNum(b.premio,5000)&&b.premio){q.pide=b.pide;q.premio=b.premio}return q}
+ const firmado=b=>{const q={brand:b.brand,left:b.left,per:b.per,goal:b.goal??null};if(okNum(b.total,99)&&b.total>=b.left){q.total=b.total;q.ok=okNum(b.ok,b.total)?b.ok:0;q.cobrado=okNum(b.cobrado,1e7)?b.cobrado:0;cuida(b,q)}
+  const r=b.renueva;if(plain(r)&&okNum(r.left,99)&&r.left&&okNum(r.per,5000)&&metas.includes(r.goal??null))q.renueva=cuida(r,{left:r.left,per:r.per,goal:r.goal??null});return q}
+ d.sponsors=[0,1,2].map(i=>{const b=Array.isArray(d.sponsors)?d.sponsors[i]:null;return plain(b)&&BRANDS.some(x=>x.id===b.brand)&&okNum(b.left,99)&&b.left&&okNum(b.per,5000)&&metas.includes(b.goal??null)?firmado(b):null})
  // Hubo una versión de prueba que anotaba los trofeos como lista: se cuentan por copa.
  if(Array.isArray(d.trophies)){const L=d.trophies;d.trophies={};for(const t of L)if(copa(t?.id)){const q=d.trophies[t.id]??={g:0,j:0,m:4,rev:'',at:0};q.g++;q.j++}}
  d.trophies=Object.fromEntries(Object.entries(plain(d.trophies)?d.trophies:{}).filter(([k,v])=>copa(k)&&plain(v)&&JSON.stringify(v).length<400&&!/[<>]/.test(JSON.stringify(v))))
@@ -80,6 +84,8 @@ function extras(d){
  s.owned=owned;s.on=Object.fromEntries(Object.entries(plain(s.on)?s.on:{}).filter(([k,x])=>id(k)&&mine(x)))
  for(const k of ['league','cup']){const t=plain(d[k])?JSON.stringify(d[k]):'';if(!t||t.length>60000||/[<>]/.test(t))d[k]=null}
  for(const k of ['fans','reputation','sessions'])d[k]=n(d[k])
+ // Identidad del club: opcional. Lo que no cierra se descarta por partes y ese lugar vuelve a verse como siempre.
+ if('identidad' in d){const q=Identidad.limpia(d.identidad);if(q)d.identidad=q;else delete d.identidad}
  const seen=Array.isArray(d.seen)?d.seen.map(k=>[k,1]):Object.entries(plain(d.seen)?d.seen:{})
  d.seen=Object.fromEntries(seen.filter(([k,v])=>id(k)&&v).slice(0,200).map(([k,v])=>[k,okNum(v)?v:1]))
  return d
@@ -245,7 +251,7 @@ addEventListener('storage',e=>{if(e.key?.startsWith(keyOf(slot))&&menuOpen&&refr
 addEventListener('pageshow',catchUp);document.addEventListener('visibilitychange',catchUp)
 
 // --- Perfiles y clubes reemplazados -----------------------------------------------------------------------------
-const brief=(d,at=0)=>({uid:d.uid,name:d.name,abbr:d.abbr,played:d.played,coins:d.coins,crest:d.crest,colors:d.colors,at})
+const brief=(d,at=0)=>({uid:d.uid,name:d.name,abbr:d.abbr,played:d.played,coins:d.coins,crest:d.crest,colors:d.colors,...(d.identidad?{identidad:d.identidad}:{}),at})
 function slots(){return Array.from({length:SLOTS},(_,i)=>{const n=i+1,d=n===slot?club:readClub(n,true);return {slot:n,active:n===slot,club:d?brief(d):null}})}
 function useSlot(n){
  if(clampSlot(n)!==n||n===slot)return false

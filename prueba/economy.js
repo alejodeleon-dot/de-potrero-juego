@@ -18,6 +18,7 @@ const RULES=Object.freeze({
  projectEvery:6,projectFrom:5,         // un proyecto cada 6 partidos, desde la quinta mejora
  repeat:.5,                            // premio de una copa que ya ganaste
  board:4,market:5,star:10,starStays:6,bids:6,bidStays:3,        // cada cuántos partidos se renuevan
+ renew:3,                              // con estos partidos o menos se puede renovar un contrato
  workRep:6,                             // reputación por cada mejora
  sell:.65,ask:1.1,starAsk:1.08,homeAsk:.98,firstFrom:20,homeFrom:34,homeRep:70,known:20,squadMin:11,squadMax:20,figure:85,recent:10})
 
@@ -31,7 +32,10 @@ const standsOf=c=>STANDS.map(k=>at(c,k)),seatsOf=c=>VECINOS+standsOf(c).reduce((
 const boardsOf=c=>Math.min(3,1+at(c,'lateral').boards+at(c,'accesos').boards)
 // Lo que las pantallas y el partido leen de una vez: lugares, ruido, vallas, cansancio, césped.
 const effects=c=>({seats:seatsOf(c),noise:Math.min(1,.08+standsOf(c).reduce((n,l)=>n+l.noise,0)),boards:boardsOf(c),load:at(c,'vestuarios').load,rest:at(c,'physio').rest,roll:at(c,'grass').roll,bobble:at(c,'grass').bobble,night:levelOf(c,'lights')>0,paid:at(c,'accesos').paid})
-const boards=c=>Array.from({length:3},(_,i)=>c.sponsors?.[i]||null)
+// Un contrato firmado antes de la fase 2.5 trae solo marca, partidos, pago y objetivo: sigue igual, sin cuenta de lo cobrado ni premio final.
+const trato=b=>{if(!b)return null;const q={...b};for(const k of ['total','ok','cobrado','premio','pide'])if(k in q&&!Number.isSafeInteger(q[k])||q[k]<0||q[k]>1e7)delete q[k]
+ const r=q.renueva;if(r&&!(Number.isSafeInteger(r.left)&&r.left>0&&r.left<100&&Number.isSafeInteger(r.per)&&r.per>=0&&r.per<=5000))delete q.renueva;return q}
+const boards=c=>Array.from({length:3},(_,i)=>trato(c.sponsors?.[i]))
 const reputation=c=>lim(nat(c.reputation),0,1000)
 const fansOf=c=>lim(nat(c.fans),0,99999)
 
@@ -65,6 +69,7 @@ function gateOf(c,x,people){
  const p=at(c,'platea'),share=p.seats/seatsOf(c)
  return (Math.min(people,RULES.full)+Math.max(0,people-RULES.full)*RULES.far)*RULES.ticket*(1+share*(p.price-1))*at(c,'accesos').paid*at(c,'lights').gate
 }
+const brandName=id=>BRANDS.find(z=>z.id===id)?.name||'Patrocinador'
 const metGoal=(g,x)=>g===null||g===undefined?true:g===DEALS.invicto.goal?x.won>=0:g===DEALS.ganar.goal?x.won>0:g===DEALS.goles.goal?x.goals>=2:g===DEALS.candado.goal?x.away===0:false
 // Perder nunca paga el extra de dificultad: esperar sin jugar en Experto no rinde.
 function income(c,x){
@@ -73,7 +78,7 @@ function income(c,x){
  add('result',x.won>0?'Victoria':x.won?'El barrio banca igual':'Empate',RULES.result[x.won]*t*(x.won<0?Math.min(1,s+.25):s)*kind*cat)
  add('goals','Goles',RULES.goal*Math.min(nat(x.goals),RULES.goalsPaid)*t*hard*kind)
  const people=attendance(c,x);add('gate',cup?'Tu parte de la entrada':'Entradas',cup?gateOf(c,x,people)*Math.min(1,t*4/cup.minutes)*Math.min(1,s/RULES.skill[cup.skill]):gateOf(c,x,people)*t*Math.min(1,s))
- for(const b of boards(c))if(b&&metGoal(b.goal,x))add('sponsor',BRANDS.find(z=>z.id===b.brand)?.name||'Patrocinador',b.per*t*(x.skill===0?s:1))
+ boards(c).forEach((b,i)=>{if(!b||!metGoal(b.goal,x))return;const n=lines.length;add('sponsor',brandName(b.brand),b.per*t*(x.skill===0?s:1));if(lines[n])lines[n].valla=i})
  const sum=lines.reduce((n,l)=>n+l.coins,0)
  if(!nat(c.played)&&sum<RULES.debut)lines.push({key:'debut',label:'Bono de debut',coins:RULES.debut-sum})
  return {lines,people,coins:lines.reduce((n,l)=>n+l.coins,0),xp:int((35+5*Math.min(nat(x.goals),10))*t*s*lazy)}
@@ -137,6 +142,13 @@ function prize(c,type,pid){
  if(i<0)list.push({pid,type,n:1});else list[i]={...list[i],n:(list[i].n||1)+1}
  return {...c,awards:list}
 }
+// Abandonar cuenta como derrota también para la gente, la fama y los contratos: corre un partido, sin pago y sin sumar al objetivo.
+// Si era el último y el objetivo ya estaba cumplido, el premio final se cobra: se ganó antes.
+function abandon(c,x){
+ x={...x,goals:0,away:3,won:-1,tired:friendliesInARow(c)};let coins=0
+ const sponsors=boards(c).map(b=>{if(!b)return b;if(b.left>1)return {...b,left:b.left-1};if(b.total&&nat(b.premio)&&nat(b.ok)>=b.pide)coins+=b.premio;return b.renueva?fresco(b.brand,b.renueva):null})
+ return {club:{...c,sponsors,coins:c.coins+coins,fans:crowd(c,x),reputation:fame(c,x)},coins}
+}
 // Todo lo que deja un partido. Llamarla ANTES de sumar el partido a played, history y matches. Si el id ya se cobró, no hace nada.
 function applyMatch(c,x){
  if(c.history?.includes(x.id))return {ok:false,club:c,why:'Ese partido ya se cobró.'}
@@ -148,7 +160,14 @@ function applyMatch(c,x){
   if(busy.includes(u.pid)&&!isIdle(x)){let p=nat(u.prog)+int(g.step*Math.min(1.5,t));const cap=Math.min(99,u.potential-g.margin);while(p>=100&&v.pace<cap){p-=100;v.pace++;gains.push({pid:u.pid,pace:v.pace})}v.prog=v.pace>=cap?0:p}
   return v
  })
- const sponsors=boards(c).map(b=>{if(!b)return b;const n={...b,left:b.left-1};if(n.left>0)return n;ended.push(b.brand);return null})
+ // Cada contrato cuenta lo suyo. Al terminar paga el premio final si se cumplió el objetivo las veces pactadas, y recién ahí empieza el que se renovó.
+ const renewed=[],sponsors=boards(c).map((b,i)=>{
+  if(!b)return b
+  const n={...b,left:b.left-1},cash=pay.lines.find(l=>l.valla===i)?.coins||0;if(b.total){n.cobrado=nat(b.cobrado)+cash;n.ok=nat(b.ok)+(!isIdle(x)&&metGoal(b.goal,x)?1:0)}
+  if(n.left>0)return n
+  if(b.total&&nat(b.premio)&&n.ok>=b.pide){pay.lines.push({key:'premio',label:'Premio de '+brandName(b.brand),coins:b.premio});pay.coins+=b.premio}
+  if(b.renueva){renewed.push(b.brand);return fresco(b.brand,b.renueva)}
+  ended.push(b.brand);return null})
  const club0={...c,team,sponsors,coins:c.coins+pay.coins,xp:c.xp+pay.xp,fans:crowd(c,x),reputation:fame(c,x)}
  if(nat(c.anger?.left))club0.anger=c.anger.left>1?{...c.anger,left:c.anger.left-1}:null
  const cup=cupOf(x)
@@ -159,7 +178,7 @@ function applyMatch(c,x){
  }
  let club=scout(club0,nat(c.played)+1)
  const figure=official(x)?matchFigure(x):null;club=prize(club,'figura',figure)
- return {ok:true,club,...pay,figure,gains,ended,fans:club.fans-fansOf(c),reputation:club.reputation-reputation(c)}
+ return {ok:true,club,...pay,figure,gains,ended,renewed,fans:club.fans-fansOf(c),reputation:club.reputation-reputation(c)}
 }
 
 // --- Obras --------------------------------------------------------------------------------------------------------
@@ -214,17 +233,32 @@ function arrive(c){
 
 // --- Patrocinadores -----------------------------------------------------------------------------------------------
 const boardLock=(c,i)=>i<boardsOf(c)?'':at(c,'lateral').boards?'Mejorá los accesos para sumar esta valla.':at(c,'accesos').boards?'Mejorá la tribuna lateral para sumar esta valla.':'Mejorá la tribuna lateral o los accesos para sumar esta valla.'
+// Lo que se firma: partidos, pago y, si hay objetivo, un premio final (un pago más) por cumplirlo al menos "pide" veces.
+const terms=(b,d)=>({left:d.left,per:int(b.per*d.pay),goal:d.goal,...(d.pide?{pide:d.pide,premio:int(b.per*d.pay)}:{})})
+const fresco=(brand,o)=>({brand,left:o.left,per:o.per,goal:o.goal??null,total:o.left,ok:0,cobrado:0,...(o.premio&&o.pide?{pide:o.pide,premio:o.premio}:{})})
 function sponsorOffers(c,i){
  if(boards(c)[i]||!(i>=0&&i<boardsOf(c)))return []
  const used=boards(c).filter(Boolean).map(b=>b.brand),era=Math.floor(nat(c.played)/RULES.board),won=TORNEOS.filter(t=>winsOf(c,t.id)).map(t=>t.id)
  const pool=BRANDS.filter(b=>b.rep<=reputation(c)&&!used.includes(b.id)&&(!b.from||won.includes(b.from))).sort((a,z)=>z.per-a.per).slice(0,4)
  const kinds=['seguro',...Object.keys(DEALS).filter(k=>k!=='seguro').sort((a,z)=>dice(c.uid,'t',i,era,a)-dice(c.uid,'t',i,era,z)).slice(0,2)]
  pool.sort((a,z)=>dice(c.uid,'m',i,era,a.id)-dice(c.uid,'m',i,era,z.id))
- return pool.length?kinds.map((k,j)=>{const b=pool[j%pool.length],d=DEALS[k];return {brand:b.id,name:b.name,deal:k,text:d.text,left:d.left,per:int(b.per*d.pay),goal:d.goal}}):[]
+ return pool.length?kinds.map((k,j)=>{const b=pool[j%pool.length],d=DEALS[k];return {brand:b.id,name:b.name,deal:k,text:d.text,rep:b.rep,...terms(b,d)}}):[]
 }
 function signSponsor(c,i,j){
  const o=sponsorOffers(c,i)[j];if(!o)return {ok:false,club:c,why:'Esa oferta ya no está.'}
- const sponsors=boards(c);sponsors[i]={brand:o.brand,left:o.left,per:o.per,goal:o.goal}
+ const sponsors=boards(c);sponsors[i]=fresco(o.brand,o)
+ return {ok:true,club:{...c,sponsors}}
+}
+// Renovar: el mismo trato al precio de hoy. Queda anotado y empieza cuando termina el actual: no cambia ni un pago de los que faltan.
+function renewal(c,i){
+ const b=boards(c)[i];if(!b)return {can:false,why:'Ese cartel está libre.'}
+ const m=BRANDS.find(z=>z.id===b.brand),d=Object.values(DEALS).find(z=>z.goal===(b.goal??null));if(!m||!d)return {can:false,why:'Esa marca ya no firma.'}
+ const o=terms(m,d),why=b.renueva?'Ya está renovado: empieza cuando termine este.':b.left>RULES.renew?'Se puede renovar cuando queden '+RULES.renew+' partidos o menos.':reputation(c)<m.rep?'La marca pide '+m.rep+' de reputación para seguir.':''
+ return {...o,brand:b.brand,can:!why,why}
+}
+function renewSponsor(c,i){
+ const r=renewal(c,i);if(!r.can)return {ok:false,club:c,why:r.why}
+ const sponsors=boards(c),{left,per,goal,pide,premio}=r;sponsors[i]={...sponsors[i],renueva:{left,per,goal,...(premio?{pide,premio}:{})}}
  return {ok:true,club:{...c,sponsors}}
 }
 
@@ -395,6 +429,6 @@ function wearItem(c,id){const x=shopItem(id);return x&&owns(c,id)?{ok:true,club:
 const buy=buildWork,sponsors=sponsorOffers
 const transfer=(c,pid,how='compra',clubs=[])=>how==='compra'?buyPlayer(c,pid,clubs):sellPlayer(c,pid,how==='oferta')
 
-return Object.freeze({buy,sponsors,transfer,effects,seatsOf,boardsOf,winsOf,cupLock,cupPrize,RULES,WORKS,AWARDS,levelOf,at,worksDone,nextLevel,offer,buildWork,projects,startProject,arrive,isIdle,income,attendance,applyMatch,friendliesInARow,reputation,fansOf,boards,boardLock,sponsorOffers,signSponsor,
+return Object.freeze({abandon,buy,sponsors,transfer,effects,seatsOf,boardsOf,winsOf,cupLock,cupPrize,RULES,WORKS,AWARDS,levelOf,at,worksDone,nextLevel,offer,buildWork,projects,startProject,arrive,isIdle,income,attendance,applyMatch,friendliesInARow,reputation,fansOf,boards,boardLock,sponsorOffers,signSponsor,renewal,renewSponsor,
  media,energyOf,condition,worth,wage,isIdol,trainees,completar,sellPrice,canSell,market,star,rumor,buyPlayer,bids,sellPlayer,fillSquad,canEnter,applyTournament,progress,claim,owns,buyItem,wearItem})
 })()

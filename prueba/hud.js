@@ -22,7 +22,9 @@ const OPCIONES={
  tempo:{t:'Ritmo',lista:()=>TEMPOS.map((t,i)=>[i,t.name,'De arco a arco a fondo: unos '+String(cruce(t)).replace('.',',')+' segundos. Tocá Seguir para sentirlo.']).filter(([i])=>!TEMPOS[i].antes||i===prefs.tempo),val:()=>tempoIndex,set:v=>setTempo(v)},
  arco:{t:'Arco',lista:()=>ARCOS.map((a,i)=>[i,['Chico','Mediano','Grande','Justo'][i]||a.name,i===3?'Cada formato con el arco que le queda mejor.':a.n?'Mide de ancho lo que '+a.n+' jugadores de alto.':'El arco de la versión 0.4.1.'])},
  circulo:{t:'Círculo',lista:()=>CIRCULOS.map((a,i)=>[i,['Chico','Mediano','Grande','Justo'][i]||a.name,a.largo?'Una quinta parte del largo, como en una cancha de verdad. Solo cambia el dibujo.':a.n?'El círculo central mide '+a.n+' jugadores. Solo cambia el dibujo.':'El círculo de la versión 0.4.1.'])},
- style:{t:'Jugadores',lista:()=>Object.entries(ESTILOS).map(([k,e])=>[k,e.name,k==='clasico'?'Los jugadores de siempre.':'Otro dibujo. Juegan exactamente igual.']),val:()=>ESTILOS[prefs.style]?prefs.style:'clasico'},
+ // Tres generaciones de futbolistas: las tres juegan exactamente igual. La elección se guarda con los ajustes, aparte del club.
+ gente:{t:'Futbolistas',lista:()=>[['original','Original','Los del juego de siempre, en la cancha y en las fichas.'],['ilustrado','Ilustrado','Los dibujados con más detalle: ahora también juegan.'],['nuevo','Clásico','Los nuevos: los mismos del plantel corren en la cancha.']],val:()=>gente(),set:v=>{setPref('gente',v);vaciarLaminas();if(typeof FIG!=='undefined')FIG.cancha?.limpiar()}},
+ style:{t:'Dibujo del Original',lista:()=>Object.entries(ESTILOS).map(([k,e])=>[k,e.name,k==='clasico'?'Los jugadores de siempre. Se ve cuando Futbolistas está en Original.':'Otro dibujo. Se ve cuando Futbolistas está en Original.']),val:()=>ESTILOS[prefs.style]?prefs.style:'clasico'},
  arte:{t:'Estilo',lista:()=>[['original','Original','El barrio de siempre.'],['clasico','Potrero Clásico','La ciudad deportiva ilustrada. Mismo club, mismas monedas y mismo progreso. Los partidos siguen igual por ahora.']],def:'original',set:v=>{setPref('arte',v);if(typeof Clasico!=='undefined')Clasico.roto=false}},
  claLab:{t:'Laboratorio',lista:()=>[[false,'Guardado','Las herramientas para comparar dibujos no aparecen en el mapa.'],[true,'A mano','Suma el botón de la paleta en Potrero Clásico: cámaras, dibujo, terrenos, estadios, botones y letras. Solo cambia cómo se ve.']],def:false},
  venue:{t:'Cancha',lista:canchas,set:v=>{setPref('venue',v);setVenue(v)},val:()=>{const L=canchas();return L.some(c=>c[0]===prefs.venue)?prefs.venue:L[0]?.[0]}},
@@ -42,9 +44,9 @@ const OPCIONES={
  ropa:{t:'Camiseta',lista:()=>[[0,'Titular'],[1,'Alternativa']],val:()=>awayKit,set:v=>{awayKit=v},ayuda:'Con cuál salís a la cancha.'},
  edge:{t:'Correr',lista:()=>[[true,'Con la palanca','Llevá la palanca hasta el borde para correr.'],[false,'Solo botón','Corrés únicamente con el botón Correr.']]}
 }
-const PANELES={camara:['cam','names'],sonido:['mute','volFx','volCrowd','volUi'],controles:['edge']}
+const PANELES={camara:['cam','gente','names'],sonido:['mute','volFx','volCrowd','volUi'],controles:['edge']}
 // Lo que define el partido se elige antes de jugar: con la pelota en juego no se cambia.
-const PREVIAS=['tempo','arco','circulo','venue'],AMISTOSO=['formato','nivel','duracion','tipo','campo','ropa'],GENERALES=['cam','style','quality','fps','names','edge']
+const PREVIAS=['tempo','arco','circulo','venue'],AMISTOSO=['formato','nivel','duracion','tipo','campo','ropa'],GENERALES=['cam','gente','style','quality','fps','names','edge']
 const valor=k=>{const o=OPCIONES[k];if(o.val)return o.val();const v=prefs[k],L=o.lista();return L.some(x=>x[0]===v)?v:o.def!==undefined&&typeof v==='number'?L.reduce((a,z)=>Math.abs(z[0]-v)<Math.abs(a-v)?z[0]:a,L[0][0]):o.def??L[0]?.[0]}
 const explica=k=>{const o=OPCIONES[k],x=o.lista().find(x=>x[0]===valor(k));return x?.[2]||o.ayuda||''}
 function fila(k,larga=false){

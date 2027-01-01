@@ -34,10 +34,12 @@ F.kitDe=(kit,pattern,crest=0,o={})=>{const [c1,c2]=kit;return {c1,c2,pant:SHORT,
 // Jugador del juego -> apariencia vestida. o: {kit,pattern,crest,emblema,capitan,botin}
 const apellido=n=>{const L=String(n||'').split(' ');return L.at(-1)}
 const DEL_ARCO=['#fbac26','#322760']
+// Lo que elige el editor de camisetas (Identidad.ropa) traducido a la tela. Lo que falte queda como estaba.
+F.deRopa=r=>{if(!r)return {};const q={};for(const [a,b] of [['c1','c1'],['c2','c2'],['c3','c3'],['diseno','patron'],['cuello','cuello'],['colorCuello','cuelloColor'],['manga','manga'],['short','pant'],['short2','pant2'],['medias','media'],['medias2','media2'],['dorsal','numero'],['mediaTipo','mediaTipo'],['vivo','vivo']])if(r[a]!==undefined&&r[a]!==null&&r[a]!=='')q[b]=r[a];return q}
 F.vestido=(u,o={})=>{const arq=u.position==='ARQ',ap=F.aparienciaDe(u);if(arq)o={...o,kit:DEL_ARCO};const c1=(o.kit||['#6b7a90','#fff6dc'])[0]
- return {...ap,numero:u.number||undefined,capitan:!!o.capitan,...(o.botin?{botin:o.botin}:{}),kit:F.kitDe(o.kit||['#6b7a90','#fff6dc'],arq?3:o.pattern??3,o.crest||0,{emblema:o.emblema,larga:arq,nombre:apellido(u.name)}),...(ap.vincha?{vincha:F.claridad(c1)>.6?'#2b2a33':ap.vincha}:{})}}
+ return {...ap,numero:u.number||undefined,capitan:!!o.capitan,...(o.botin?{botin:o.botin}:{}),kit:{...F.kitDe(o.kit||['#6b7a90','#fff6dc'],arq?3:o.pattern??3,o.crest||0,{emblema:o.emblema,larga:arq,nombre:apellido(u.name)}),...F.deRopa(arq?o.ropaArquero:o.ropa),...(o.escudo?{figEscudo:o.escudo}:{}),...(o.marca?{figMarca:o.marca}:{})},...(ap.vincha?{vincha:F.claridad(c1)>.6?'#2b2a33':ap.vincha}:{})}}
 // Los ilustrados se usan solo con la dirección Potrero Clásico; con Original todo queda como estaba.
-F.activo=()=>typeof prefs!=='undefined'&&prefs.arte==='clasico'&&typeof document!=='undefined'&&typeof Path2D!=='undefined'
+F.activo=()=>typeof gente!=='undefined'&&gente()!=='original'&&typeof document!=='undefined'&&typeof Path2D!=='undefined'
 // ---- Encuadres: entero deja los pies en el borde de abajo; busto corta a la altura del pecho.
 const ENCUADRE={entero:{alto:742,pie:22},busto:{alto:248,x:8,dy:-35},cara:{alto:194,x:9,dy:-66},chico:{alto:184,x:8,dy:-61,va:.74},torso:{alto:262,y:-420},pies:{alto:150,y:-58,x:14}}
 F.cuadra=(g,w,h,ap,o={})=>{const q=ENCUADRE[o.encuadre]||ENCUADRE.entero,r=F.dibujar(ap,o),esp=o.espejo?-1:1;let k,x,y
@@ -49,7 +51,7 @@ F.cuadra=(g,w,h,ap,o={})=>{const q=ENCUADRE[o.encuadre]||ENCUADRE.entero,r=F.dib
 F.sombra=(g,r,c='#10202a',o=.3)=>{const aire=Math.max(0,-Math.max(r.pies[0][1],r.pies[1][1])-30),f=Math.max(.45,1-aire/320);g.save();g.globalAlpha=o*f;g.fillStyle=c;const a=r.pies[0][0],b=r.pies[1][0],el=(x,y,w,h)=>{g.beginPath();g.ellipse(x,y,w,h,0,0,7);g.fill()};el((a+b)/2+12,2,(Math.abs(a-b)/2+62)*f,15*f);g.globalAlpha=o*.7*f;el(a+14,2,44*f,9*f);el(b+14,2,44*f,9*f);g.restore()}
 // ---- Retratos ya pintados: se copian mientras no cambie nada de lo que muestran. Tope por cantidad de puntos, no por cantidad de caras.
 const HECHOS=new Map();let puntos=0;const TOPE=5.2e6
-F.retrato=(cv,ap,o={})=>{const w=cv.width,h=cv.height;if(!w||!h)return false;const g=cv.getContext('2d'),k=JSON.stringify([ap,o,w,h]);let q=HECHOS.get(k);g.clearRect(0,0,w,h)
+F.retrato=(cv,ap,o={})=>{const w=cv.width,h=cv.height;if(!w||!h)return false;const g=cv.getContext('2d'),k=JSON.stringify([ap,o,w,h,o.gen||F.gen()]);let q=HECHOS.get(k);g.clearRect(0,0,w,h)
  if(q){HECHOS.delete(k);HECHOS.set(k,q);g.drawImage(q,0,0);return true}
  F.cuadra(g,w,h,ap,o);q=document.createElement('canvas');q.width=w;q.height=h;q.getContext('2d').drawImage(cv,0,0);HECHOS.set(k,q);puntos+=w*h
  while(puntos>TOPE&&HECHOS.size>1){const v=HECHOS.keys().next().value,z=HECHOS.get(v);puntos-=z.width*z.height;z.width=z.height=0;HECHOS.delete(v)}return false}

@@ -23,3 +23,13 @@
  .pv{grid-template:auto auto minmax(0,1fr) auto/minmax(0,.95fr) minmax(300px,1.5fr) minmax(0,.95fr);grid-template-areas:"ca tit cb" "ja tab jb" "ja can jb" "ja pie jb";gap:0 10px}.pv-tit{padding:0;justify-items:center;text-align:center;min-height:44px}.pv-club{margin-top:0}.pv-club.yo{margin-left:52px}.pv-cancha{align-self:center;margin-top:6px}.pv-nota{display:none}.pv-foto{height:68px}.pv-cancha{grid-template-columns:104px minmax(0,1fr);padding-block:4px}.pv-pie{margin-top:0}#hub.copa.ilustrada .pv-pie button{min-height:48px}.pv-tabla{gap:2px;padding:4px 9px}.pv-tabla i{height:11px}
 }
 #hub.copa.ilustrada .pv-pie button{clip-path:none}#hub.copa.ilustrada .pv-pie button:active{transform:translateY(2px)}
+
+.pv-gente{grid-area:ja/ja/jb/jb;align-self:start;justify-self:center;z-index:2;margin:2px 0 0!important;padding:0 11px!important;min-height:44px!important;display:flex;align-items:center;gap:5px;border:0!important;background:none!important;box-shadow:none!important;clip-path:none!important;color:#fff!important;font:800 13px/1 'Cla Roboto Slab',serif!important;position:relative}.pv-gente:before{content:'';position:absolute;inset:6px 0;z-index:-1;border-radius:16px;background:#10202ad9;border:2px solid #ffe08a}.pv-gente b{color:#ffe08a}.pv-gente i{font-style:normal;font-size:16px}
+@media (orientation:landscape){.pv-gente{grid-area:ja}}
+@media (orientation:landscape) and (max-height:390px){.pv{grid-template-columns:minmax(0,1fr) minmax(290px,1.35fr) minmax(0,1fr)!important}.pv-foto{display:none!important}.pv-cancha{grid-template-columns:1fr!important;padding:4px 9px 5px!important}#hub .pv-cancha h3{font-size:13px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pv-datos>div>span{display:none}.pv-datos>div>span.u{display:inline}.pv-tabla>div{min-height:0!important}#hub.copa.ilustrada .pv-pie button{min-height:46px!important}.pv-pie{margin-top:5px!important}}
+@media (orientation:landscape){.pv-jug{padding-top:42px}}
+@media (orientation:landscape) and (max-height:390px){.pv-club .pv-estrellas{display:none}#hub .pv-club b{font-size:13px;line-height:1.05}#hub .pv-club .pv-esc svg{width:30px;height:34px}.pv-club{gap:4px;padding-inline:4px 6px}.pv-club.yo{margin-left:50px}}
+
+/* La regla del empate se lee también donde no entra la nota. */
+.pv-regla{display:none;margin-top:2px;font-size:12px;font-weight:700;color:#ffe08a}@media (orientation:landscape){.pv-regla{display:block}}@media (orientation:portrait) and (max-height:700px){.pv-regla{display:block}}
+@media (orientation:portrait) and (max-height:700px){.pv-jug{padding-top:22px}}

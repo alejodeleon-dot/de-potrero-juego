@@ -131,12 +131,13 @@ const BRANDS=[
  {id:'cielo',name:'Cooperativa Cielo Abierto',kit:['#14213d','#fca311'],rep:650,per:56},
  {id:'fragata',name:'Astilleros Proa al Sur',kit:['#1d3557','#a8dadc'],rep:300,per:50,from:'ciudad'}]
 // Contratos: por cantidad de partidos, de barrio o de copa. pay multiplica el pago seguro y se cobra solo si se cumple. Los pagos suponen de 2 a 4 goles en total por partido.
+// pide: cuántas veces hay que cumplir en todo el contrato para cobrar, al terminar, un premio igual a un pago más.
 const DEALS={
  seguro:{name:'Pago seguro',goal:null,pay:1,left:10,text:'Cobrás siempre.'},
- invicto:{name:'No perder',goal:'No perder',pay:1.5,left:8,text:'Cobrás si ganás o empatás.'},
- ganar:{name:'Ganar',goal:'Ganar',pay:2.2,left:8,text:'Cobrás solo si ganás.'},
- goles:{name:'Dos goles o más',goal:'Hacer 2 goles',pay:2.1,left:8,text:'Cobrás si hacés 2 goles o más.'},
- candado:{name:'Arco en cero',goal:'Que no te hagan goles',pay:3.6,left:8,text:'Cobrás si no te hacen ningún gol.'}}
+ invicto:{name:'No perder',goal:'No perder',pay:1.5,left:8,pide:6,text:'Cobrás si ganás o empatás.'},
+ ganar:{name:'Ganar',goal:'Ganar',pay:2.2,left:8,pide:4,text:'Cobrás solo si ganás.'},
+ goles:{name:'Dos goles o más',goal:'Hacer 2 goles',pay:2.1,left:8,pide:5,text:'Cobrás si hacés 2 goles o más.'},
+ candado:{name:'Arco en cero',goal:'Que no te hagan goles',pay:3.6,left:8,pide:3,text:'Cobrás si no te hacen ningún gol.'}}
 // Las cuatro copas, de octavos (0) a la final (3). Mismos id, minutos y dificultad que Torneos.LISTA. cat multiplica el pago del partido.
 // prize y rep: por ganar cada ronda. lose y loseRep: lo que queda al perder en esa ronda. gate: tu parte de la entrada en cada ronda. rep de invitación (invite): se entra también sin haber ganado la anterior.
 const TORNEOS=[

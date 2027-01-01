@@ -488,5 +488,5 @@ function draw(g,o){
  else{testa();if(b0.z>=0)pintaBrazo(b0,false);if(b1.z>=0)pintaBrazo(b1,false)}
  g.restore()
 }
-ESTILOS.flash2000={name:'Flash 2000',retrato:.86,draw}
+ESTILOS.flash2000={name:'Flash 2000',retrato:.86,draw,coreo:{MODO,TIROS,pista,zancada,rueda}}
 })()

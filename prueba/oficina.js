@@ -138,15 +138,15 @@ const partidos=n=>n===1?'1 partido':n+' partidos'
 const B=(v,t,cl='',at='')=>'<button type="button" class="of-b '+cl+'" data-of="'+v+'" '+at+'>'+t+'</button>'
 // En la ficha va el apellido; si hay dos iguales en el plantel, con la inicial adelante.
 const corto=n=>{const L=String(n).split(' ');return L.length>1?L.at(-1):n},apodo=(u,c)=>{const a=corto(u.name);return a!==u.name&&c.team.some(v=>v!==u&&v.pid!==u.pid&&corto(v.name)===a)?u.name[0]+'. '+a:a}
-const kit=()=>palettes[S.c.colors[0]]||palettes[0]
+const kit=()=>Identidad.kit(S.c,0)
 // Retrato o cuerpo entero con la misma función que dibuja a los jugadores en la cancha.
 // Cada toque rearma la pantalla: las caras ya dibujadas se copian mientras no cambie nada de lo que muestran.
 const CARAS=new Map()
 function retrato(cv,u,o={}){
  const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return
  const d=Math.min(2,self.devicePixelRatio||1);cv.width=Math.round(w*d);cv.height=Math.round(h*d);const g=cv.getContext('2d'),z=w*d/112
- if(FIG.activo())return FIG.retrato(cv,FIG.vestido(u,{kit:o.kit||kit(),pattern:o.pattern??S.c.patterns[0],crest:o.crest??S.c.crest,emblema:o.emblema,capitan:!!o.cap,botin:o.botin}),{encuadre:o.entero?'entero':h<72?'chico':'busto',vista:o.ang<-1?'espalda':'tres',ancho:290})
- const op={id:u.look,number:u.number||0,kit:u.position==='ARQ'?keeperKit:o.kit||kit(),pattern:u.position==='ARQ'?3:o.pattern??S.c.patterns[0],crest:o.crest??S.c.crest,cap:!!o.cap,keeper:u.position==='ARQ',still:true,ang:o.ang??.95,...(o.mas||{})}
+ if(FIG.activo())return FIG.retrato(cv,Identidad.viste(u,{...(o.kit?{}:Identidad.puesto(S.c,0)),...(o.kit?{kit:o.kit}:{}),pattern:o.pattern??Identidad.patron(S.c,0),crest:o.crest??S.c.crest,emblema:o.emblema,capitan:!!o.cap,botin:o.botin}),{encuadre:o.entero?'entero':h<72?'chico':'busto',vista:o.ang<-1?'espalda':'tres',ancho:290})
+ const op={id:u.look,number:u.number||0,kit:u.position==='ARQ'?keeperKit:o.kit||kit(),pattern:u.position==='ARQ'?3:o.pattern??Identidad.patron(S.c,0),crest:o.crest??S.c.crest,cap:!!o.cap,keeper:u.position==='ARQ',still:true,ang:o.ang??.95,...(o.mas||{})}
  const clave=JSON.stringify([op,cv.width,cv.height,!!o.entero,prefs.style,typeof PUESTO!=='undefined'?PUESTO:0]),lista=CARAS.get(clave);if(lista){CARAS.delete(clave);CARAS.set(clave,lista);g.drawImage(lista,0,0);return}
  if(o.entero){const s=h*d/138;g.translate(w*d/2,h*d-11*s);g.scale(s,s)}else{g.translate(w*d/2,216*z);g.scale(1.95*z,1.95*z)}
  avatar(g,op)
@@ -178,8 +178,8 @@ const energia=u=>{const e=ECON.energyOf(u);return '<span class="of-ener '+(e>=80
 function dibujar(misma=true){
  const y=misma?Q('.of-body')?.scrollTop||0:0,z=misma?Q('.of-hoja .of-rollo')?.scrollTop||0:0,c=S.c,fin=S.p==='resumen',aviso=(typeof takeNotice==='function'?takeNotice():'')||(typeof failed!=='undefined'&&failed?'No se pudo guardar. El progreso dura solo esta sesión.':'')
  self.cancelAnimationFrame?.(anima);self.cancelAnimationFrame?.(vuelo)
- hub.innerHTML='<section id="oficina" style="--k1:'+kit()[0]+';--k2:'+kit()[1]+'" class="of-'+S.p+'" aria-label="'+(fin?'Resumen del partido':TITULO[S.p])+'">'
-  +(fin?'':'<header class="of-top">'+B('volver',DIB.atras,'of-atras','aria-label="Volver al barrio"')+'<h2>'+TITULO[S.p]+'</h2><div class="of-caja" role="img" aria-label="'+(FICHAS.includes(S.p)?mil(c.chips)+' fichas':mil(c.coins)+' monedas')+'">'+(FICHAS.includes(S.p)?fichas(c.chips||0):plata(c.coins))+'</div></header>')
+ hub.innerHTML='<section id="oficina" style="--k1:'+kit()[0]+';--k2:'+kit()[1]+'" class="of-'+S.p+(fin&&mapaClasico()?' cla-fin':'')+'" aria-label="'+(fin?'Resumen del partido':TITULO[S.p])+'">'
+  +(fin?'':'<header class="of-top">'+B('volver',DIB.atras,'of-atras','aria-label="Volver al barrio"')+'<h2>'+TITULO[S.p]+'</h2>'+(S.p==='plantel'&&S.a.administrar?B('club',DIB.plantel+'<span>Camisetas</span>','of-club','aria-label="Camisetas y escudo del club"'):'')+'<div class="of-caja" role="img" aria-label="'+(FICHAS.includes(S.p)?mil(c.chips)+' fichas':mil(c.coins)+' monedas')+'">'+(FICHAS.includes(S.p)?fichas(c.chips||0):plata(c.coins))+'</div></header>')
   +'<div class="of-body">'+PANT[S.p](c)+'</div>'
   +(fin?'':'<nav class="of-dock" aria-label="Oficina">'+MENU.map(([k,t])=>B('ir:'+k,DIB[k]+'<span>'+t+'</span>',k===S.p?'on':'',k===S.p?'aria-current="page"':'')).join('')+'</nav>')
   +(S.hoja?'<div class="of-velo" data-of="cerrar"></div><aside class="of-hoja'+(S.hoja.cl?' '+S.hoja.cl:'')+'" role="dialog" aria-label="'+esc(S.hoja.t||'Detalle')+'">'+HOJA[S.hoja.k](S.hoja)+'</aside>':'')
@@ -193,7 +193,7 @@ function pintar(){
  const G=gente(),caras=hub.querySelectorAll('#oficina [data-cara]')
  for(const cv of caras){const x=G.get(cv.dataset.cara)||(S.hoja?.u?.pid===cv.dataset.cara?{u:S.hoja.u,mio:true}:null);if(!x)continue
   const f=!x.mio&&x.o?.from?clubes().find(q=>q.id===x.o.from):null
-  retrato(cv,x.u,{entero:cv.classList.contains('entero'),cap:x.mio&&x.u.number===S.c.captain,botin:x.mio&&PUESTO.boots||undefined,...(f?{kit:f.kit,pattern:f.pattern,crest:f.crest,emblema:f.emb}:!x.mio?{kit:['#6b7a90','#fff6dc'],pattern:3}:{})})}
+  retrato(cv,x.u,{entero:cv.classList.contains('entero'),cap:x.mio&&x.u.number===S.c.captain,botin:x.mio&&x.u.position!=='ARQ'&&vestir(S.c).boots||undefined,...(f?{kit:f.kit,pattern:f.pattern,crest:f.crest,emblema:f.emb}:!x.mio?{kit:['#6b7a90','#fff6dc'],pattern:3}:{})})}
  if(typeof Barrio!=='undefined')for(const cv of hub.querySelectorAll('#oficina [data-marca]'))Barrio.logo(cv,cv.dataset.marca,self.devicePixelRatio||1)
  if(S.p==='tienda')escenario()
  if(S.p==='resumen')contar()
@@ -280,9 +280,9 @@ function patrocinadores(c){
  const V=ECON.boards(c),i=S.valla,b=V[i],lock=b?'':ECON.boardLock(c,i),O=b||lock?[]:ECON.sponsorOffers(c,i),marca=id=>BRANDS.find(x=>x.id===id)||{name:id}
  const fila='<div class="of-vallas" role="tablist">'+[0,1,2].map(k=>{const s=V[k],l=s?'':ECON.boardLock(c,k);return '<button type="button" role="tab" class="of-valla'+(k===i?' on':'')+(l?' cerrada':s?'':' libre')+'" aria-selected="'+(k===i)+'" data-of="valla:'+k+'" aria-label="Valla '+(k+1)+', '+(s?marca(s.brand).name:l?'cerrada':'libre')+'"><span class="of-tabla2">'+(s?'<canvas data-marca="'+s.brand+'" aria-hidden="true"></canvas>':l?DIB.candado:'<b>Libre</b>')+'</span><small>'+(s?(s.left===1?'queda 1':'quedan '+s.left):l?'cerrada':'alquilala')+'</small></button>'}).join('')+'</div>'
  let q=''
- if(b){const m=marca(b.brand),d=Object.values(DEALS).find(z=>z.goal===b.goal);q='<div class="of-papel contrato"><h3>'+esc(m.name)+'</h3><p class="of-pago">'+plata(b.per)+'<span>por partido de 4 minutos'+(b.goal?', si cumplís':'')+'</span></p><p><b>'+(b.goal?'Objetivo: '+esc(b.goal.toLowerCase()):'Pago seguro')+'.</b> '+esc(d?.text||'')+'</p><div class="of-resta">'+Array.from({length:Math.max(b.left,d?.left||b.left)},(_,k)=>'<i class="'+(k<b.left?'on':'')+'"></i>').join('')+'</div><p class="of-meta">'+(b.left===1?'Queda 1 partido':'Quedan '+b.left+' partidos')+'. Después podés elegir otra marca.</p></div>'}
+ if(b){const m=marca(b.brand),d=Object.values(DEALS).find(z=>z.goal===b.goal);q='<div class="of-papel contrato"><h3>'+esc(m.name)+'</h3><p class="of-pago">'+plata(b.per)+'<span>por partido de 4 minutos'+(b.goal?', si cumplís':'')+'</span></p><p><b>'+(b.goal?'Objetivo: '+esc(b.goal.toLowerCase()):'Pago seguro')+'.</b> '+esc(d?.text||'')+'</p><div class="of-resta">'+Array.from({length:Math.max(b.left,d?.left||b.left)},(_,k)=>'<i class="'+(k<b.left?'on':'')+'"></i>').join('')+'</div><p class="of-meta">'+(b.left===1?'Queda 1 partido':'Quedan '+b.left+' partidos')+'. '+(b.renueva?'Ya está renovado: después sigue '+partidos(b.renueva.left)+' más.':'Después podés elegir otra marca.')+'</p>'+(b.premio&&b.pide?'<p class="of-meta">Premio final: '+mil(b.premio)+' monedas si cumplís '+b.pide+' de '+b.total+' veces. Van '+(b.ok||0)+'.</p>':'')+'</div>'}
  else if(lock)q='<div class="of-papel contrato"><h3>Valla cerrada</h3><p>'+esc(lock)+'</p>'+B('volver','Ver el estadio','ama')+'</div>'
- else q='<p class="of-tiza chica">Elegí un contrato para la valla '+(i+1)+'</p><div class="of-ofertas">'+O.map((o,j)=>{const g=!!o.goal;return '<div class="of-papel oferta2'+(g?' meta':'')+'"><canvas data-marca="'+o.brand+'" aria-hidden="true"></canvas><h4>'+esc(o.name)+'</h4><span class="of-riesgo">'+(g?'Con objetivo':'Pago seguro')+'</span><p class="of-pago">'+plata(o.per)+'<span>por partido</span></p><p>'+esc(o.text)+'</p><p class="of-meta">Dura '+partidos(o.left)+'</p>'+B('firma:'+j,'Firmar',g?'ama':'ver')+'</div>'}).join('')+'</div>'
+ else q='<p class="of-tiza chica">Elegí un contrato para la valla '+(i+1)+'</p><div class="of-ofertas">'+O.map((o,j)=>{const g=!!o.goal;return '<div class="of-papel oferta2'+(g?' meta':'')+'"><canvas data-marca="'+o.brand+'" aria-hidden="true"></canvas><h4>'+esc(o.name)+'</h4><span class="of-riesgo">'+(g?'Con objetivo':'Pago seguro')+'</span><p class="of-pago">'+plata(o.per)+'<span>por partido</span></p><p>'+esc(o.text)+'</p><p class="of-meta">Dura '+partidos(o.left)+(o.premio?'. Premio final: '+mil(o.premio)+' si cumplís '+o.pide:'')+'</p>'+B('firma:'+j,'Firmar',g?'ama':'ver')+'</div>'}).join('')+'</div>'
  return '<div class="of-calle">'+fila+'</div>'+q+'<p class="of-pie">Las cifras son por partido de 4 minutos: si dura más, pagan más. Marcas inventadas.</p>'
 }
 // --- Tienda. Solo se ofrecen las ranuras que el partido dibuja de verdad: scene.js las declara en PUESTO.
@@ -320,7 +320,7 @@ function escenario(){
   if(S.slot==='ball')pelota(g,w*.66,h*.66,Math.min(w*.15,h*.23),mira.ball);else pelota(g,w*.5+(S.slot==='boots'?h*.42:h*.36),h*.86,(S.slot==='boots'?13:9)*s,mira.ball)
   g.save();g.translate(w*(S.slot==='ball'?.3:.46),h*.93);g.scale(s,s)
   const seg=(performance.now()-t0)/1000
-  avatar(g,{id:juega.look,number:juega.number,kit:kit(),pattern:c.patterns[0],crest:c.crest,cap:juega.number===c.captain,still:true,ang:S.slot==='boots'?.5:.95,botin:mira.boots,...(mira.fest?{pose:mira.fest,pk:1,pt:quieto?.6:seg}:{})});g.restore()
+  avatar(g,{id:juega.look,number:juega.number,...(viste=>({kit:viste.kit,ropa:viste.ropa,escudo:viste.escudo,marca:viste.marca}))(Identidad.puesto(c,0)),quien:{pid:juega.pid,name:juega.name,look:juega.look,age:juega.age,position:juega.position,number:juega.number},pattern:Identidad.patron(c,0),crest:c.crest,cap:juega.number===c.captain,still:true,ang:S.slot==='boots'?.5:.95,botin:mira.boots,...(mira.fest?{pose:mira.fest,pk:1,pt:quieto?.6:seg}:{})});g.restore()
   if(!quieto)anima=requestAnimationFrame(cuadro)
  }
  cancelAnimationFrame(anima);cuadro()
@@ -337,7 +337,7 @@ function resumen(c){
  if(!l)return '<div class="of-papel contrato"><h3>Todavía no jugaste</h3>'+B('volver','Volver al barrio','ama')+'</div>'
  const dif=l.goals-l.away,won=r?r.won:Math.sign(l.pens?l.pens[0]-l.pens[1]:dif),rival=(typeof FOES!=='undefined'&&FOES.find(f=>f.abbr===l.foe))||null,ab=typeof badge==='function'?badge:()=>''
  const t=won>0?dif>=3?'¡Los bailaste!':l.pens?'¡En los penales!':'¡Ganaste!':won?dif<=-3?'Mala tarde':'Se escapó':'Empate peleado'
- const cab='<div class="of-marcador"><small>'+esc(l.kind||'Partido')+'</small><h2>'+t+'</h2><div class="of-tantos"><span>'+ab(c.crest,kit())+'<b>'+esc(c.abbr)+'</b></span><strong>'+l.goals+' – '+l.away+(l.pens?'<small>Penales '+l.pens.join(' – ')+'</small>':'')+'</strong><span>'+(rival?escudoDe(rival):'')+'<b>'+esc(l.foe||'')+'</b></span></div></div>'
+ const cab='<div class="of-marcador"><small>'+esc(l.kind||'Partido')+'</small><h2>'+t+'</h2><div class="of-tantos"><span>'+Identidad.escudoSvg(c)+'<b>'+esc(c.abbr)+'</b></span><strong>'+l.goals+' – '+l.away+(l.pens?'<small>Penales '+l.pens.join(' – ')+'</small>':'')+'</strong><span>'+(rival?escudoDe(rival):'')+'<b>'+esc(l.foe||'')+'</b></span></div></div>'
  const pie=(x)=>'<div class="of-seguir">'+B('planilla','Planilla','cel')+(S.a.otro?B('seguir','Al barrio','cel')+B('otro','<b>'+esc(S.a.otro.t)+'</b><small>'+esc(S.a.otro.s)+'</small>','ama grande'):B('seguir','<b>'+esc(x?.t||'Seguir')+'</b><small>'+esc(x?.s||'Volver al barrio')+'</small>','ama grande'))+'</div>'
  if(!r)return '<div class="of-fin">'+cab+'</div>'+pie(S.a.destino)
  const f=r.fig&&c.team.find(u=>u.pid===r.fig.pid),n0=nivel(r.xp[0]),n1=nivel(r.xp[1]),x=proximo(c),rum=ECON.star(c)||ECON.rumor(c)
@@ -411,6 +411,7 @@ function toque(e){
  const el=e.target.closest('[data-of]');if(!el||!hub.querySelector('#oficina')||arrastro)return
  const [v,x,y]=el.dataset.of.split(':'),c=S.c
  if(v==='volver')return S.a.volver?.()
+ if(v==='club')return S.a.administrar?.()
  if((v==='seguir'||v==='otro')&&performance.now()-S.nace<500)return // el partido termina con el pulgar sobre los botones
  if(v==='otro')return S.a.irOtro?.()
  if(v==='seguir')return (S.a.seguir||S.a.volver)?.()

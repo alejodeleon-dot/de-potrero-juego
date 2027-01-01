@@ -118,14 +118,17 @@ function mayCount(m){
  if(taken===m.id||m.uid&&m.uid!==club.uid){notice='Ese partido era de otro club o se siguió en otra pestaña: no suma acá.';return false}
  return !club.history.includes(m.id)
 }
+// Lo único que se puede cobrar al abandonar: el premio final de un contrato que ya estaba cumplido.
+const premioAlDejar=()=>club?.last?.left&&club.last.coins?' Cobraste el premio final de un patrocinador: '+club.last.coins+' monedas.':''
 // Cierra el pendiente como derrota y lo deja anotado. Devuelve el registro, o null si no costó nada.
 function forfeit(){
  refreshClub()
  const s=pendingCourse();if(!s)return null
  if(s.quick||freeToLeave(s)){store.del(courseKey());return null}
  const real=s.away-s.goals>=3,rival=foeById(s.foe),r={id:s.id,at:Date.now(),kind:s.match.kind,format:s.format,goals:real?s.goals:0,away:real?s.away:3,pens:null,events:[],foe:rival.abbr,left:true}
+ const ab=ECON.abandon(club,{...s.match,id:s.id,format:s.format,cup:s.match.copa,skill:s.skill});Object.assign(club,ab.club)
  club.matches.push(r);club.matches=club.matches.slice(-MATCHES_KEPT);club.played++;club.history.push(s.id)
- club.last={goals:r.goals,away:r.away,coins:0,bonus:0,xp:0,scorers:[],pos:50,passes:0,good:0,shots:0,list:[],total:null,pens:null,kind:r.kind,foe:r.foe,left:true}
+ club.last={goals:r.goals,away:r.away,coins:ab.coins,bonus:0,xp:0,scorers:[],pos:50,passes:0,good:0,shots:0,list:[],total:null,pens:null,kind:r.kind,foe:r.foe,left:true}
  persist();dropCourse(s.id);emit('forfeit',r);return r
 }
 // Salir desde la pausa: el partido queda guardado. Nada se pierde por un toque.
@@ -140,13 +143,21 @@ function leaveMatch(){
 const noticeHtml=()=>{const t=takeNotice();return t?'<p class="aviso" role="status">'+t+'</p>':''}
 const lineOf=i=>safeName(i.home)+' '+i.goals+' – '+i.away+' '+i.foe+' · '+(i.pens?'Penales '+i.pens.join(' – '):i.phase+(i.minute?' '+i.minute+'′':''))
 function resumeCard(cl='go wide'){const i=resumeInfo();return i?btn('seguir','Seguir partido →<br>'+lineOf(i),cl):''}
+// La misma pregunta, con la ropa de Potrero Clásico.
+function sinTerminar(i){
+ const r=foeById(pendingCourse().foe),lado=(e,n)=>'<div><span class="cc-escudo">'+e+'</span><b>'+n+'</b></div>'
+ page(Clasico.DEFS+'<section class="cc-carta"><h2>'+Clasico.rot('Partido sin terminar',{h:22,max:Math.min(innerWidth-70,330)})+'</h2><div class="cc-vs cc-gol">'+lado(club?Identidad.escudoSvg(club):'',safeName(i.home))+'<em>'+Clasico.rot(i.goals+' – '+i.away,{h:42,max:150,dice:i.goals+' a '+i.away})+'<small>'+(i.pens?'Penales '+i.pens.join(' – '):i.phase+(i.minute?' '+i.minute+'′':''))+'</small></em>'+lado(escudoDe(r),i.foe)+'</div><p>'+safeName(i.kind)+' contra '+i.foeName+'.'+(i.live?' Parece que se está jugando en otra pestaña: si lo seguís acá, allá se corta.':'')+'</p></section><div class="pie">'
+ +btn('seguir','<b>Seguir el partido</b>','go')+btn('rendirse',i.free?'Cancelarlo sin castigo':'Abandonar: derrota '+(i.away-i.goals>=3?i.goals+' – '+i.away:'0 – 3')+'. Cuenta para tus contratos','suave')+'</div>',club?'home':'start')
+ hub.className='cc cla-sin'
+}
 function resumePage(){
  const i=resumeInfo();if(!i)return club?home():start()
+ if(mapaClasico())return sinTerminar(i)
  page('<h2>Partido sin terminar</h2><div class="panel"><h3>'+lineOf(i)+'</h3><p>'+safeName(i.kind)+' contra '+i.foeName+'.'+(i.live?' Parece que se está jugando en otra pestaña: si lo seguís acá, allá se corta.':'')+'</p></div>'+btn('seguir','Seguir partido →','go wide')
- +btn('rendirse',i.free?'Cancelarlo sin castigo':'Abandonar: derrota '+(i.away-i.goals>=3?i.goals+' – '+i.away:'0 – 3')+', sin premio','wide'),club?'home':'start')
+ +btn('rendirse',i.free?'Cancelarlo sin castigo':'Abandonar: derrota '+(i.away-i.goals>=3?i.goals+' – '+i.away:'0 – 3')+'. Cuenta para tus contratos','wide'),club?'home':'start')
 }
 function clubsPage(){
- const row=(d,tail)=>'<h3>'+badge(d.crest,palettes[d.colors[0]])+' '+safe(d.name)+'</h3><p>'+d.played+' PJ · '+d.coins+' monedas'+tail+'</p>'
+ const row=(d,tail)=>'<h3>'+Identidad.escudoSvg(d)+' '+safe(d.name)+'</h3><p>'+d.played+' PJ · '+d.coins+' monedas'+tail+'</p>'
  const day=t=>t?' · '+new Date(t).toLocaleDateString('es-AR'):''
  page('<h2>Mis clubes</h2>'+slots().map(s=>'<div class="panel"><small>Lugar '+s.slot+(s.active?' · en uso':'')+'</small>'+(s.club?row(s.club,''):'<p>Vacío</p>')+(s.active?'':btn('lugar'+s.slot,s.club?'Usar este club':'Crear un club acá','wide'))+'</div>').join('')
  +'<h2>Reemplazados</h2>'+(replaced().map((d,i)=>'<div class="panel">'+row(d,d.old?' · de la versión anterior del juego':day(d.at))+btn('volver'+i,'Volver a este club','wide')+'</div>').join('')||'<p>Si reemplazás un club, queda guardado acá.</p>'),club?'home':'start')
@@ -155,7 +166,7 @@ function clubsPage(){
 function savedAction(a,i){
  if(a==='seguir'){if(!resumeMatch()){store.del(courseKey());notice='Ese partido no se pudo retomar.';club?home():start()}}
  else if(a==='pendiente')resumePage()
- else if(a==='rendirse'){const r=forfeit();notice=r?'Partido abandonado: quedó anotada la derrota.':'Partido cancelado.';club?Torneos.novedad(club)?copas():home():start()}
+ else if(a==='rendirse'){const r=forfeit();notice=r?'Partido abandonado: quedó anotada la derrota.'+premioAlDejar():'Partido cancelado.';club?Torneos.novedad(club)?copas():home():start()}
  else if(a==='clubes')clubsPage()
  else if(a.startsWith('lugar')){if(useSlot(i))club?home():start()}
  else if(a.startsWith('volver')){const d=replaced()[i];if(d&&bringBack(d.key))home();else{notice=notice||'Ese club no se pudo abrir.';clubsPage()}}

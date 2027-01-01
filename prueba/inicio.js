@@ -32,7 +32,8 @@ const $1=s=>root.querySelector(s)
 const left=n=>n===1?'queda 1 partido':'quedan '+n+' partidos'
 const levelOf=id=>id in (state.club.ground||{})?state.club.ground[id]:state.club[id]||0
 // Al atardecer solo si el club tiene luces y el próximo partido es de noche.
-const look=()=>{const c=state.club,q=c.ground||{};return{...Object.fromEntries(PARTS.map(k=>[k,q[k]||0])),night:!!state.next?.night&&(q.lights||0)>0,gym:c.gym||0,physio:c.physio||0,sponsors:[0,1,2].map(i=>c.sponsors?.[i]||null),cerradas:[0,1,2].map(i=>!!lockOf(i)),sigla:c.abbr||'',fans:c.fans||0,kit:kitOf(c.colors)}}
+const suya=c=>typeof Identidad!=='undefined'&&Identidad.propia(c),kitDe=c=>suya(c)?Identidad.kit(c,0):kitOf(c.colors) // identidad nueva, si el club la tiene
+const look=()=>{const c=state.club,q=c.ground||{};return{...Object.fromEntries(PARTS.map(k=>[k,q[k]||0])),night:!!state.next?.night&&(q.lights||0)>0,gym:c.gym||0,physio:c.physio||0,sponsors:[0,1,2].map(i=>c.sponsors?.[i]||null),cerradas:[0,1,2].map(i=>!!lockOf(i)),sigla:c.abbr||'',fans:c.fans||0,kit:kitDe(c)}}
 const offer=id=>state.offers?.[id]||{level:levelOf(id)},isMax=id=>{const o=offer(id);return !o.next||levelOf(id)>=TOTAL[id]-1},can=id=>!!offer(id).can&&!isMax(id)
 const lockOf=i=>state.club.sponsors?.[i]?'':state.boardLocks?.[i]||'' // Motivo por el que una valla todavía no se puede alquilar.
 const call=(name,...a)=>{const f=act[name];if(typeof f!=='function')return;const r=f(...a);const take=s=>{if(s&&s.club&&root)open(s,act)};if(r&&typeof r.then==='function')r.then(take);else take(r)}
@@ -56,8 +57,8 @@ function build(){
 function ver(){const b=root?.querySelector('.ini-volver');if(!b||!map?.mode)return;const h=!!zone||!map.lejos;if(b.hidden!==h)b.hidden=h}
 const VISTO='de-potrero-barrio-visto';let guiaT=0
 function guia(on){const e=root?.querySelector('.ini-guia');if(!e)return;clearTimeout(guiaT);if(on){try{if(localStorage.getItem(VISTO))return}catch{}e.classList.add('on');guiaT=setTimeout(()=>guia(false),4500)}else if(e.classList.contains('on')){e.classList.remove('on');try{localStorage.setItem(VISTO,'1')}catch{}}}
-function drawTop(){const c=state.club,kit=kitOf(c.colors),lv=c.level||1+Math.floor((c.xp||0)/200),pr=c.xpNext?c.xp/c.xpNext:(c.xp||0)%200/200
- $1('.ini-top').innerHTML='<div class="ini-cwrap"><button class="ini-plate ini-club'+(c.name.length>(wide()?16:13)?' larga':'')+'" data-a="squad" aria-label="'+esc(c.name)+', ver plantel">'+shield(c.crest||0,kit)+'<span><b>'+esc(c.name)+'</b><small>'+num(c.fans)+' hinchas</small></span></button></div>'
+function drawTop(){const c=state.club,kit=kitDe(c),lv=c.level||1+Math.floor((c.xp||0)/200),pr=c.xpNext?c.xp/c.xpNext:(c.xp||0)%200/200
+ $1('.ini-top').innerHTML='<div class="ini-cwrap"><button class="ini-plate ini-club'+(c.name.length>(wide()?16:13)?' larga':'')+'" data-a="squad" aria-label="'+esc(c.name)+', ver plantel">'+(suya(c)?Identidad.escudoSvg(c):shield(c.crest||0,kit))+'<span><b>'+esc(c.name)+'</b><small>'+num(c.fans)+' hinchas</small></span></button></div>'
   +'<button class="ini-plate ini-money" data-a="shop" aria-label="'+num(c.coins)+' monedas y '+num(c.chips)+' fichas, ver tienda"><span>'+ICON.coin+num(c.coins)+'</span><span>'+ICON.chip+num(c.chips)+'</span></button>'
   +'<div class="ini-me"><div class="ini-plate ini-lvl" role="img" aria-label="Nivel '+lv+', '+Math.round(pr*100)+' por ciento"><i'+(lv>9?' class="dos"':'')+'>'+ICON.star+'<span>'+lv+'</span></i><div class="ini-xp"><small>'+Math.round(pr*100)+' %</small><div><u style="width:'+Math.round(pr*100)+'%"></u></div></div></div><button class="ini-plate ini-gear" data-a="settings" aria-label="Ajustes">'+ICON.gear.replace('<svg','<svg width="27" height="27"')+'</button></div>'}
 function drawGo(){const n=state.next||{},f=typeof n.foe==='object'&&n.foe?n.foe:{name:n.foe||'Rival a elegir'},k=f.kit||['#8a99a8','#fff6dc']

@@ -204,7 +204,9 @@ const TROFEOS={
  ciudad:'<circle cx="60" cy="46" r="44" fill="#ffe27a" opacity=".22"/><path class="b" d="M34 134H86L92 147H28Z" fill="#23386e"/><path class="b" d="M46 122H74L78 135H42Z" fill="#3457b5"/><path class="b" d="M54 78H66V123H54Z" fill="#3b62cc"/><path d="M57 82V120" stroke="#a9c4ff" stroke-width="3"/><path d="M38 92Q52 92 56 104M82 92Q68 92 64 104" class="a"/><path class="b" d="M36 28H84L74 76H46Z" fill="#fff0a8"/><path d="M60 28V76M44 30L51 75M76 30L69 75" class="l"/><path d="M60 36Q71 48 66 58Q60 68 54 58Q49 48 60 36Z" fill="#ff9d2e"/><path class="b" d="M42 74H78V82H42Z" fill="#f0c44c"/><path class="b" d="M30 28L46 12H74L90 28Z" fill="#f0c44c"/><path d="M48 18H66" stroke="#fff3c0" stroke-width="4" stroke-linecap="round"/><circle class="b" cx="60" cy="7" r="5" fill="#f0c44c"/>',
  // Copa grande con el sol saliendo de adentro.
  nacional:'<g stroke="#141c28" stroke-width="3" fill="#ffcf3d">'+Array.from({length:9},(_,i)=>'<path d="M53 34L60 0L67 34Z" transform="rotate('+(i*22.5-90)+' 60 44)"/>').join('')+'</g><circle class="b" cx="60" cy="44" r="19" fill="#ffe27a"/><path d="M30 52C4 46 4 86 38 86M90 52C116 46 116 86 82 86" class="a"/><path class="b" d="M26 46H94C94 84 82 98 60 100C38 98 26 84 26 46Z" fill="#f2b632"/><path d="M37 54C38 76 44 86 52 90" stroke="#fff0b5" stroke-width="7" stroke-linecap="round"/><path d="M84 54C83 76 78 86 70 90" stroke="#c98317" stroke-width="7" stroke-linecap="round"/><path class="b" d="M22 42H98V52H22Z" fill="#ffd96b"/><path class="b" d="M53 99H67L71 118H49Z" fill="#f2b632"/><path class="b" d="M34 118H86V128H34Z" fill="#ffd96b"/><path class="b" d="M28 128H92V147H28Z" fill="#1f6fa8"/><path d="M42 137H78" stroke="#ffe27a" stroke-width="5" stroke-linecap="round"/><path d="M47 62L60 84L73 62L68 58L60 70L52 58Z" fill="#fff7df" stroke="#141c28" stroke-width="2.5"/>'}
-const trofeo=(id,cl='')=>'<svg class="trofeo '+cl+'" viewBox="0 0 120 152" fill="none" role="img" aria-label="'+(copaDe(id)?.trophy||'')+'">'+(TROFEOS[id]||'')+'</svg>'
+// En Potrero Clásico las pantallas son de copas_clasico.js y los trofeos de trofeos.js. Con la dirección Original queda todo lo de acá.
+const clasica=()=>typeof mapaClasico==='function'&&typeof CopasCla!=='undefined'&&typeof Trofeos!=='undefined'&&mapaClasico()
+const trofeo=(id,cl='')=>clasica()?Trofeos.svg(id,{clase:'trofeo tr-cla '+cl}):'<svg class="trofeo '+cl+'" viewBox="0 0 120 152" fill="none" role="img" aria-label="'+(copaDe(id)?.trophy||'')+'">'+(TROFEOS[id]||'')+'</svg>'
 
 // ---- Pantallas -----------------------------------------------------------------------------------------------------
 // Se arman dentro de #hub con page() de club.js. Los toques usan data-copa y se atienden acá, sin mezclarse con los del club.
@@ -212,13 +214,13 @@ let C=null,A={},escucha=false
 const cartelito=(verbo,texto,cl='')=>'<button type="button" data-copa="'+verbo+'" class="'+cl+'">'+texto+'</button>'
 const limpio=s=>String(s).replace(/[&<>"']/g,''),nombreDe=id=>id===YO?limpio(C.name):foeById(id).name,siglaDe=id=>id===YO?limpio(C.abbr):foeById(id).abbr
 const estrella='<svg class="astro" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1L12.7 7.200L19.5 7.900L14.4 12.400L15.9 19L10 15.500L4.1 19L5.6 12.400L.5 7.900L7.3 7.200Z"/></svg>'
-const escudo=id=>id===YO?'<span class="mi">'+(C.trophies?.nacional?.g?estrella:'')+badge(C.crest,palettes[C.colors[0]])+'</span>':escudoDe(foeById(id))
+const escudo=id=>id===YO?'<span class="mi">'+(C.trophies?.nacional?.g?estrella:'')+Identidad.escudoSvg(C)+'</span>':escudoDe(foeById(id))
 const miles=n=>String(n).replace(/\B(?=(\d{3})+$)/g,'.'),paga=p=>'<b>'+miles(p.monedas)+'</b> monedas'+(p.rep?' · <b>+'+p.rep+'</b> de fama':'')
 // Cabecera como la de la oficina: volver a la izquierda, dónde estás, y a la derecha lo que se consulta. La usa también la previa del amistoso.
 function cabecera(titulo,derecha='',atras='',club=C){
  const bar=hub.querySelector?.('.bar'),b=bar?.querySelector('button');if(!b)return
  if(atras){delete b.dataset.do;b.dataset.copa=atras}b.className='vuelve';b.setAttribute('aria-label','Volver');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="4.200" stroke-linecap="round" stroke-linejoin="round"/></svg>'
- const k=palettes[club.colors[0]];bar.style.setProperty('--k1',k[0]);bar.style.setProperty('--k2',k[1]);bar.querySelector('div').innerHTML=titulo?'<h2>'+titulo+'</h2>':'';bar.insertAdjacentHTML('beforeend',derecha)
+ const k=Identidad.kit(club,0);bar.style.setProperty('--k1',k[0]);bar.style.setProperty('--k2',k[1]);bar.querySelector('div').innerHTML=titulo?'<h2>'+titulo+'</h2>':'';bar.insertAdjacentHTML('beforeend',derecha)
 }
 function pintar(html,copa,cl,atras,titulo='',derecha=''){
  (A.pagina||page)('<div class="copas '+cl+'">'+html+'</div>',A.volver||'home');hub.className='copa muro-'+copa+' v-'+cl
@@ -233,6 +235,7 @@ function pantalla(club,acciones=A,vista=''){
  C=club;A=acciones;const e=estado(C)
  if(!vista||!VISTAS[vista])vista=e.novedad?'resultado':e.enCurso?'cuadro':'lista'
  if(vista==='resultado'&&!e.novedad||vista==='previa'&&!e.enCurso||vista==='cuadro'&&!e.cup)vista='lista'
+ if(vista!=='previa'&&clasica()){const nuevo=ultimo==='sorteo';ultimo='';return CopasCla.pantalla(vista,{C,e,nuevo,YO,RONDAS,proximo:()=>proximo(C),novedad:()=>novedad(C),llave:n=>llave(e,copaDe(e.cup.id),n),pagoDe,pintar,cartelito,escudo,escudoDe,nombreDe,miles,titular,leer,mio,papelitos,aMedias})}
  VISTAS[vista](e)
 }
 let ultimo='',toque=0 // toque: cuándo cambió la pantalla. Un doble toque nunca aprieta un botón que recién apareció.
@@ -247,14 +250,18 @@ function tocar(ev){
  else if(v==='jugar'){const p=proximo(C);if(p)A.jugar?.(p)}
  else if(v==='sigue'){visto(C);guardar();pantalla(C,A,x||'')}
  else if(v==='otra'){visto(C);if(empezar(C,x)){guardar();ultimo='sorteo';pantalla(C,A,'cuadro')}else pantalla(C,A,'lista')}
- else if(v==='chau'){C.cup=null;guardar();pantalla(C,A,'lista')}
+ else if(v==='retomar')savedAction('seguir')
+ else if(v==='chau'){const s=aMedias();if(s){const r=forfeit();if(r){C=club;pantalla(C,A);return}C=club}C.cup=null;guardar();pantalla(C,A,'lista')}
  else pantalla(C,A,v)
 }
 
+// El partido de esta copa que quedó por la mitad, si hay uno.
+const aMedias=()=>{const s=typeof pendingCourse==='function'?pendingCourse():null;return s&&C?.cup&&s.id===idPartido(C.cup)?s:null}
 // Dejar la copa se pregunta aparte, lejos del botón que la abre.
 function preguntar(){
+ const s=aMedias()
  hub.querySelector('.pregunta')?.remove()
- toque=performance.now();hub.querySelector('.copas').insertAdjacentHTML('beforeend','<div class="pregunta" role="alertdialog" aria-label="Dejar la copa"><p><b>¿Dejar la '+copaDe(C.cup.id).name+'?</b>Se borra el cuadro: la próxima arrancás de octavos.</p>'+cartelito('sigo','Seguir jugando','go')+cartelito('chau','Sí, dejarla','suave')+'</div>')
+ toque=performance.now();hub.querySelector('.copas').insertAdjacentHTML('beforeend','<div class="pregunta" role="alertdialog" aria-label="Dejar la copa"><p><b>¿Dejar la '+copaDe(C.cup.id).name+'?</b>'+(s&&!freeToLeave(s)?'Tenés un partido empezado: dejarla lo cuenta como derrota.':'Se borra el cuadro: la próxima arrancás de octavos.')+'</p>'+cartelito('sigo','Seguir jugando','go')+cartelito('chau','Sí, dejarla','suave')+'</div>')
 }
 // Premios y requisitos, para consultar: no compiten con la próxima acción.
 function informar(id){
@@ -269,7 +276,7 @@ const DONDE=c=>'en '+c.sede.toLowerCase()+', '+c.format+' contra '+c.format
 const VISTAS={
  lista(e){
   const viva=e.enCurso&&e.cup.id,hoy=e.copas.find(c=>c.jugando)||e.copas.find(c=>c.abierta&&!c.g)||e.copas.filter(c=>c.abierta).at(-1)
-  const estadoDe=c=>c.jugando?'La estás jugando':!c.abierta?'Se abre ganando la '+c.falta.name:c.g?'Campeón'+(c.g>1?' '+c.g+' veces':''):c.j?'Llegaste a '+(c.m?RONDAS[Math.min(3,c.m)].n.toLowerCase():'octavos'):'Abierta'
+  const estadoDe=c=>c.jugando?'La estás jugando':!c.abierta?'Se abre ganando la '+c.falta.name:c.g?'Campeón'+(c.g>1?' '+c.g+' veces':''):c.j?'Llegaste a '+(c.m>1?'la ':'')+(c.m?RONDAS[Math.min(3,c.m)].n.toLowerCase():'octavos'):'Abierta'
   pintar('<section class="hoy a-'+hoy.id+'">'+trofeo(hoy.id)+'<div class="letra"><p class="frase">'+(hoy.jugando?'Estás en '+RONDAS[e.ronda].n.toLowerCase():hoy.frase)+'</p><h3>'+hoy.name.replace(/ (?=\S+$)/,' <br>')+'</h3><p class="datos">'+hoy.sede+'<br>'+hoy.format+' contra '+hoy.format+' · '+hoy.nivel.toLowerCase()+'</p>'+(hoy.g||hoy.j&&!hoy.jugando?'<p class="marca">'+estadoDe(hoy)+'</p>':'')+'</div>'
    +'<div class="dos">'+cartelito('info:'+hoy.id,'Premios','suave')+(hoy.jugando?cartelito('cuadro','Seguir: '+RONDAS[e.ronda].n.toLowerCase(),'go'):cartelito('empezar:'+hoy.id,hoy.g?'Defender el título':hoy.j?'Jugarla otra vez':'Anotarme','go'))+'</div></section>'
    +'<div class="otras">'+e.copas.filter(c=>c!==hoy).map(c=>'<button type="button" data-copa="info:'+c.id+'" class="otra a-'+c.id+(c.abierta?'':' cerrada')+(c.g?' ganada':'')+'">'+trofeo(c.id)+'<span><b>'+c.name+'</b><small>'+estadoDe(c)+'</small></span><i aria-hidden="true">'+(c.abierta?'›':'<svg viewBox="0 0 20 20"><path d="M6 9V6.500a4 4 0 0 1 8 0V9" fill="none" stroke="currentColor" stroke-width="2.600"/><path d="M3.500 9h13v9h-13z" fill="currentColor"/></svg>')+'</i></button>').join('')+'</div>',hoy.id,'lista','','Copas')
@@ -279,14 +286,14 @@ const VISTAS={
   const p=e.enCurso?proximo(C):null,campeon=e.gana
   const cartel=p?'<section class="toca"><p class="donde">'+(p.clasico?'El clásico, ':p.revancha?'La revancha, ':'')+p.rondaNombre.toLowerCase().replace(/^la /,'')+'<span>'+p.sede+' · '+p.format+' contra '+p.format+'</span></p><div class="contra"><div>'+escudo(YO)+'<b>'+limpio(C.name)+'</b></div><em>vs</em><div>'+escudoDe(p.rival)+'<b>'+p.rival.name+'</b></div></div></section>'
    :'<section class="toca fin"><p class="donde">'+(campeon===YO?'Es tuya':'Terminada')+'</p><div class="contra uno"><div>'+(campeon?escudo(campeon):'')+'<b>'+(campeon?nombreDe(campeon):'')+'</b></div></div></section>'
-  const pie=p?cartelito('previa',p.ronda<3?'Jugar '+RONDAS[p.ronda].n.toLowerCase().replace('semi','la semi'):'Jugar la final','go'):cartelito('lista','Ver las copas','go')
+  const pie=p&&aMedias()?cartelito('retomar','Seguir el partido','go'):p?cartelito('previa',p.ronda<3?'Jugar '+RONDAS[p.ronda].n.toLowerCase().replace('semi','la semi'):'Jugar la final','go'):cartelito('lista','Ver las copas','go')
   pintar(cartel+llave(e,c,nuevo)+'<div class="pie">'+pie+'</div>',c.id,'cuadro','lista',c.name,cartelito('info:'+c.id,'Premios','consulta'))
  },
  previa(){
-  const p=proximo(C),f=p.rival,c=copaDe(p.copa),kit=kitContra(f,palettes[C.colors[0]],C.patterns[0]),u=f.players[f.fig[0]],l=leer(f.style)
-  if(typeof FIG!=='undefined'&&FIG.activo()){
-   const d={titulo:p.clasico?'El clásico':p.revancha?'La revancha':['Octavos','Cuartos','Semifinal','La final'][p.ronda],sub:c.name+' · '+p.format+' contra '+p.format+' · '+p.minutes+' min',yo:yoPrevia(palettes[C.colors[0]],C.patterns[0],p.format),el:elPrevia(f,kit,p.format,p.nivel),
-    cancha:{nombre:p.sede,img:'',dibujo:trofeo(c.id),datos:[['Se esperan',Previa.mil(p.gente),'personas'],['Copa',c.trophy.replace(/^./,x=>x.toUpperCase()),'']]},nota:(p.ronda<3?'Si ganás, pasás '+RONDAS[p.ronda].pase+'.':'Si ganás, '+c.trophy+' es tuya.')+(p.extra?' Empate: alargue y penales.':' Empate: penales.'),botones:cartelito('jugar','¡A la cancha!','go')}
+  const p=proximo(C),f=p.rival,c=copaDe(p.copa),kit=kitContra(f,Identidad.kit(C,0),Identidad.patron(C,0)),u=f.players[f.fig[0]],l=leer(f.style)
+  if(typeof FIG!=='undefined'&&(FIG.activo()||mapaClasico())){
+   const d={titulo:p.clasico?'El clásico':p.revancha?'La revancha':['Octavos','Cuartos','Semifinal','La final'][p.ronda],sub:c.name+' · '+p.format+' contra '+p.format+' · '+p.minutes+' min',yo:yoPrevia(Identidad.kit(C,0),C.patterns[0],p.format),el:elPrevia(f,kit,p.format,p.nivel),
+    cancha:{nombre:p.sede,img:'',dibujo:trofeo(c.id),datos:[['Se esperan',Previa.mil(p.gente),'personas'],['Copa',c.trophy.replace(/^./,x=>x.toUpperCase()),'']],regla:p.extra?'Empate: alargue y penales':'Empate: penales'},nota:(p.ronda<3?'Si ganás, pasás '+RONDAS[p.ronda].pase+'.':'Si ganás, '+c.trophy+' es tuya.')+(p.extra?' Empate: alargue y penales.':' Empate: penales.'),botones:cartelito('jugar','¡A la cancha!','go')}
    pintar(Previa.html(d),c.id,'previa','cuadro',c.name);hub.className+=' ilustrada';moverPrevia(d);return
   }
   pintar('<div class="cartel"><p class="cabeza2">'+p.sede+' · '+p.format+' contra '+p.format+' · '+p.minutes+' minutos</p><h2>'+(p.clasico?'El clásico':p.revancha?'La revancha':['Octavos','Cuartos','Semifinal','La final'][p.ronda])+'</h2>'
@@ -305,14 +312,14 @@ const VISTAS={
    +'<div class="pie"><p class="enjuego sigue" style="--n:'+n.otros.length+'">Ahora te toca <b>'+p.rival.name+'</b>'+(p.clasico?': el clásico.':'. '+p.rival.lema+'.')+'</p>'+cartelito('sigue:cuadro','Ver el cuadro','go')+'</div>',c.id,'ronda','sigue:cuadro',c.name)
    }}
 // Papelitos: solo transformaciones, 30 piezas. Con movimiento reducido quedan quietos en el piso.
-const papelitos=()=>{const r=azar('papel'),K=[...palettes[C.colors[0]],'#ffcb40','#ffffff'];return '<div class="papelitos" aria-hidden="true">'+Array.from({length:30},(_,i)=>'<i style="left:'+(r()*100).toFixed(1)+'%;--c:'+K[i%K.length]+';--t:'+(3.2+r()*3).toFixed(2)+'s;--d:-'+(r()*6).toFixed(2)+'s;--x:'+Math.round(r()*90-45)+'px"></i>').join('')+'</div>'}
+const papelitos=()=>{const r=azar('papel'),K=[...Identidad.kit(C,0),'#ffcb40','#ffffff'];return '<div class="papelitos" aria-hidden="true">'+Array.from({length:30},(_,i)=>'<i style="left:'+(r()*100).toFixed(1)+'%;--c:'+K[i%K.length]+';--t:'+(3.2+r()*3).toFixed(2)+'s;--d:-'+(r()*6).toFixed(2)+'s;--x:'+Math.round(r()*90-45)+'px"></i>').join('')+'</div>'}
 function consagracion(n){
  const c=n.copa,camino=n.R.map((L,k)=>{const q=L[mio(n.R,k)],yo=q.a===YO,o=yo?1:0,x=q.x;return '<li><small>'+RONDAS[k].n+'</small>'+escudo(yo?q.b:q.a)+'<b>'+x[1-o]+' – '+x[o]+(x.length===4?' <small>('+x[3-o]+' – '+x[2+o]+')</small>':'')+'</b></li>'}).join('')
  pintar('<div class="papelitos luz"><div class="rayos"></div></div>'+papelitos()+'<div class="gloria"><div class="podio">'+trofeo(c.id,'grande')+'</div><div class="texto"><p class="cabeza2">'+c.name+'</p><h2>¡Campeones!</h2><p class="club2">'+escudo(YO)+' '+limpio(C.name)+'</p><p class="lema">'+c.trophy+' ya tiene dueño'+(n.pens?', y fue por penales':'')+'.</p><ul class="recorrido">'+camino+'</ul><div class="botin"><p>'+paga(n.premio)+'</p>'+(n.unico?'<p>Te ganaste <b>'+n.unico.name.toLowerCase()+'</b>. '+n.unico.why+'</p>':'<p>Ya la ganaste '+C.trophies[c.id].g+' veces. El barrio perdió la cuenta de los festejos.</p>')+(n.desbloquea?'<p class="abre">Se abre la <b>'+n.desbloquea.name+'</b>: '+n.desbloquea.sede.toLowerCase()+', '+miles(n.desbloquea.gente)+' personas.</p>':'')+'</div></div></div><div class="pie">'+cartelito('sigue:lista',n.desbloquea?'Ver la '+n.desbloquea.name:'Ver las copas','go')+'</div>',c.id,'fiesta','sigue:lista',c.name)
 }
 function eliminacion(n){
  const c=n.copa,f=n.rival,falto=3-n.ronda,mejor=C.trophies[c.id].m,campeon=n.campeonDelTorneo
- pintar('<h2 class="tiza">'+titular(n)+'</h2><div class="cartel roto"><p class="cabeza2">'+c.name+' · '+n.rondaNombre+'</p>'+marcador(n)+'<p class="lema">'+(n.abandono?'Abandonaste el partido: quedó como derrota y sin premio.':falto===0?'A un partido de '+c.trophy+'. Eso no lo hace cualquiera.':falto===1?'Entre los cuatro mejores de dieciséis.':falto===2?'Entre los ocho mejores de dieciséis.':'Esta vez duró poco. La próxima ya sabés cómo juegan.')+'</p></div>'
+ pintar('<h2 class="tiza">'+titular(n)+'</h2><div class="cartel roto"><p class="cabeza2">'+c.name+' · '+n.rondaNombre+'</p>'+marcador(n)+'<p class="lema">'+(n.abandono?'Abandonaste el partido: quedó como derrota y sin premio de la copa.'+premioAlDejar()+'':falto===0?'A un partido de '+c.trophy+'. Eso no lo hace cualquiera.':falto===1?'Entre los cuatro mejores de dieciséis.':falto===2?'Entre los ocho mejores de dieciséis.':'Esta vez duró poco. La próxima ya sabés cómo juegan.')+'</p></div>'
   +'<ul class="queda">'+(n.premio.monedas||n.premio.rep?'<li><small>Te llevás</small>'+paga(n.premio)+'</li>':'')+'<li><small>La copa</small>'+(campeon.id===f.id?'La ganó <b>'+f.name+'</b>. Te eliminó el campeón.':'La ganó <b>'+campeon.name+'</b>.')+(mejor>n.ronda?' Tu mejor marca: '+(mejor===4?'campeón':RONDAS[mejor].largo.toLowerCase())+'.':'')+'</li><li class="deuda">'+escudoDe(f)+'<span><small>Cuenta pendiente</small><b>'+f.name+'</b> puede volver a cruzarse en tu camino. '+leer(f.style).clave+'</span></li></ul>'
   +'<div class="pie">'+cartelito('otra:'+c.id,'Jugar otra copa ya','go')+cartelito('sigue:cuadro','Ver cómo terminó el cuadro','suave')+'</div>',c.id,'afuera','sigue:lista',c.name)
 }

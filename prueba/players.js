@@ -1,7 +1,8 @@
 // Estilos de jugador y su dibujo dentro del partido. "clasico" es el aspecto de 0.4.1: siempre disponible y predeterminado.
 // estilos.js suma los demás. Todos reciben lo mismo: ver los parámetros de avatarClasico en rig.js.
-const ESTILOS={clasico:{name:'Clásico',draw:avatarClasico}}
-const estilo=()=>ESTILOS[prefs.style]||ESTILOS.clasico
+const ESTILOS={clasico:{name:'De siempre',draw:avatarClasico}}
+// Con los futbolistas ilustrados o clásicos (prefs.gente) la cancha usa FIG.cancha: la misma persona del plantel.
+const estilo=()=>typeof FIG!=='undefined'&&FIG.activo()?FIG.cancha:ESTILOS[prefs.style]||ESTILOS.clasico
 // Retratos de carta y tablero: ahí nadie es más alto que otro, y cada estilo se achica lo justo (retrato) para que la cabeza entre entera.
 function avatar(g,o){const e=estilo();if(!o.still)return e.draw(g,o);const k=(e.retrato||1)/cuerpoDe(o.id).alto;g.save();g.scale(k,k);e.draw(g,o);g.restore()}
 
@@ -12,7 +13,7 @@ function avatar(g,o){const e=estilo();if(!o.still)return e.draw(g,o);const k=(e.
 const LAMINAS={mapa:new Map(),bytes:0,tope:12e6,cuadro:0,turno:0,reloj:-1,usadas:0,nuevas:0,directas:0,activas:true}
 const FASES=24,POR_CUADRO=9 // láminas nuevas por cuadro como mucho; lo que sobra espera al siguiente
 const ENTERAS=['caida','levanta','achique','rodillas'] // posturas que siempre se dibujan enteras: son cortas o no entran en la lámina
-function vaciarLaminas(){LAMINAS.mapa.clear();LAMINAS.bytes=0}
+function vaciarLaminas(){for(const v of LAMINAS.mapa.values())if(v.img)v.img.width=v.img.height=0;LAMINAS.mapa.clear();LAMINAS.bytes=0}
 const vuelta=d=>Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))
 function cambioDe(a,o){
  if(a.ang===undefined||a.firma!==o.firma)return 99
@@ -115,7 +116,9 @@ function drawPlayer(a,dt=1/60){
  // Los que están lejos de la jugada renuevan la lámina cuadro por medio, pase lo que pase con la zancada.
  o.lejos=flat&&!restart&&match?.phase!=='penales'&&!u.fest&&Math.hypot((a.wx??a.x)-b.x,((a.wy??a.y)-b.y)/axis())>1.65*bodyH()
  o.late=['avion','punos','abrazo','pide'].includes(l.pose)?16:0 // posturas que se mueven solas
- o.firma=(o.botin||'')+prefs.style+'/'+id+'/'+number+'/'+kit+'/'+pattern+crest+cap+'/'+l.v+l.pose+ready
+ o.quien=who?{pid:who.pid,name:who.name,look:who.look,age:who.age,position:who.position,number:who.number}:null
+ if(a.red){o.emblema=foe.emb}else if(game){o.ropa=a.goal?game.ropaArquero:game.ropa;o.escudo=game.escudoFig;o.marca=game.marcaFig}
+ o.firma=(o.botin||'')+gente()+prefs.style+'/'+id+'/'+number+'/'+kit+'/'+pattern+crest+cap+'/'+l.v+l.pose+ready
  c.save();c.translate(a.x,a.y);c.scale(scale,scale/lens.tilt)
  const frena=l.pose==='freno'&&l.pk>.4&&vel>60
  if(down||frena){c.fillStyle='#d8e6a5aa';for(let j=1;j<(down?6:4);j++){const w=down?12:2,x=(down?-1:1)*Math.cos(l.a)*(w+j*(down?9:5))+Math.sin(clock*40+j)*3,y=(down?-1:1)*Math.sin(l.a)*(w+j*(down?9:5))*DEPTH;c.fillRect(x,y-3-(j%3)*2,3,2)}}

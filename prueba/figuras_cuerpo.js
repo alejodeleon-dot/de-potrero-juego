@@ -9,26 +9,28 @@ const HUESO={cadera:23,muslo:116,canilla:116,tobillo:30,tronco:200,hombro:59,bra
 F.CUERPOS={atletico:{n:'Atlético',ho:1,pe:1,ci:1,br:1,pi:1,cu:1},delgado:{n:'Delgado',ho:.9,pe:.88,ci:.86,br:.84,pi:.87,cu:.88},robusto:{n:'Robusto',ho:1.16,pe:1.15,ci:1.17,br:1.2,pi:1.15,cu:1.2},largo:{n:'Largo',ho:1.03,pe:.96,ci:.93,br:.94,pi:.95,cu:.95},compacto:{n:'Compacto',ho:1.05,pe:1.07,ci:1.1,br:1.09,pi:1.13,cu:1.06}}
 // pierna: [cadera adelante, rodilla, empeine ('p' = pie apoyado), abre, punta hacia afuera] · brazo: [hombro adelante, codo, abre, antebrazo adentro, 1 si el codo dobla hacia arriba]
 function esqueleto(p,vista,ap){
- const V=F.VISTAS[vista],y=(V.giro+(vista==='tres'?0:0))*G,sy=S(y),cy=C(y),c=ap.c,la=c.la||1,H={...HUESO};H.muslo*=la;H.canilla*=la;H.tronco*=c.to||1;H.brazo*=c.lb||1;H.ante*=c.lb||1;H.hombro*=c.ho
+ const V=F.VISTAS[vista],y=(ap.yaw??V.giro)*G,sy=S(y),cy=C(y),c=ap.c,la=c.la||1,H={...HUESO,...ap.huesos};H.muslo*=la;H.canilla*=la;H.tronco*=c.to||1;H.brazo*=c.lb||1;H.ante*=c.lb||1;H.hombro*=c.ho
  const P=q=>[q[0]*sy+q[1]*cy,-q[2]+(q[0]*cy-q[1]*sy)*.2,q[0]*cy-q[1]*sy]
  const giro=(p.giro||0)*G,inc=(p.torso||0)*G,lado=(p.lado||0)*G,gira=(a,f,s)=>[f*C(a)-s*S(a),f*S(a)+s*C(a),0]
  const pierna=(a,l)=>{const ab=(a[3]||0)*G,h=a[0]*G,r=a[1]*G,s=(a[2]==='p'?a[0]-a[1]:a[2])*G,d=t=>[S(t)*C(ab),l*S(ab),-C(t)*C(ab)],c0=gira(-giro*.35,0,l*H.cadera),k=mas(c0,d(h),H.muslo),t=mas(k,d(h-r),H.canilla),q=h-r-s,af=((a[4]??10)*G)*l
   return {c:c0,k,t,l,fm:[C(h),0,S(h)],fc:[C(h-r),0,S(h-r)],pu:[C(q)*C(af),S(af)*C(q),S(q)],ar:[-S(q)*C(af),-S(q)*S(af),C(q)]}}
  const I=pierna(p.I,1),D=pierna(p.D,-1),eje=[S(inc)*C(lado),S(lado),C(inc)*C(lado)],pel=[0,0,0],nuca=mas(pel,eje,H.tronco)
- const brazo=(a,l)=>{const [h,co,ab,de=0,arr]=a,A=ab*G,hh=(h+(p.torso||0)*.5)*G,lat=gira(giro,0,l),o=mas(mas(nuca,[lat[0],lat[1]*C(lado),-l*S(lado)],H.hombro-9),eje,-33-(p.hombros||0)),g=v=>{const m=gira(giro,v[0],v[1]);return [m[0],m[1],v[2]]}
+ const brazo=(a,l)=>{const [h,co,ab,de=0,arr]=a,A=ab*G,hh=(h+(p.torso||0)*.5)*G,lat=gira(giro,0,l),o=mas(mas(nuca,[lat[0],lat[1]*C(lado),-l*S(lado)],H.hombro-9),eje,-(H.caida||33)-(p.hombros||0)),g=v=>{const m=gira(giro,v[0],v[1]);return [m[0],m[1],v[2]]}
   const u=g([S(hh)*C(A),l*S(A),-C(hh)*C(A)]);let f=arr?g([.3,l*-.25,.94]):g([C(hh)*C(de*G),-l*S(de*G),S(hh)*C(de*G)]);const e=u[0]*f[0]+u[1]*f[1]+u[2]*f[2];f=mas(f,u,-e);const n=Math.hypot(...f)||1;f=f.map(v=>v/n)
   const b=mas(o,u,H.brazo),v=u.map((q,i)=>q*C(co*G)+f[i]*S(co*G)),m=mas(b,v,H.ante);return {o,b,m,v,l,fu:f,fa:f.map((q,i)=>q*C(co*G)-u[i]*S(co*G))}}
  const bI=brazo(p.bI,1),bD=brazo(p.bD,-1)
  const pi=ap.c.pie||1,bajo=q=>q.t[2]-q.ar[2]*H.tobillo*pi+Math.min(0,q.pu[2]*56,-q.pu[2]*20)
  const alza=(p.altura??-Math.min(bajo(I),bajo(D)))+(p.aire||0),sube=o=>{for(const k of ['c','k','t','o','b','m'])if(o[k])o[k]=[o[k][0],o[k][1],o[k][2]+alza]};[I,D,bI,bD].forEach(sube);pel[2]+=alza;nuca[2]+=alza
- const fT=[C(giro),S(giro),0];return {P,I,D,bI,bD,pel,nuca,eje,cuello:mas(mas(nuca,eje,31),fT,5),H,vista,V,giroT:p.giro||0}}
+ const fT=[C(giro),S(giro),0];return {P,I,D,bI,bD,pel,nuca,eje,cuello:mas(mas(nuca,eje,H.cuello||31),fT,5),H,vista,V,giroT:p.giro||0}}
 F.esqueleto=esqueleto
 // Un miembro: perfil [t, ancho del lado de adelante, ancho del lado de atrás]. fr: hacia dónde mira el frente del hueso, en pantalla.
 function miembro(a,b,fr,perfil,g=1){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,nx=uy,ny=-ux,m=Math.max(-1,Math.min(1,(fr[0]*nx+fr[1]*ny)*1.4)),A=[],B=[]
  for(const [t,f,e,k] of perfil){const me=(f+e)/2*g,d=(f-e)/2*m*g,x=a[0]+dx*t,y=a[1]+dy*t,A1=[x+nx*(me+d),y+ny*(me+d)],B1=[x-nx*(me-d),y-ny*(me-d)];if(k===0){A1[2]=0;B1[2]=0}A.push(A1);B.push(B1)}
  // La luz viene de arriba y de la derecha: la banda de sombra va del lado contrario.
  const claroA=nx*.72-ny*.69>0,osc=claroA?B:A,cla=claroA?A:B,banda=(w,v=.05)=>[...osc.map((o,i)=>{const q=cla[i];return [o[0]-(q[0]-o[0])*.2,o[1]-(q[1]-o[1])*.2]}),...osc.map((o,i)=>entre(o,cla[i],w+(i%2?v:-v))).reverse()]
- return {p:[...A,...B.slice().reverse()],A,B,osc,cla,banda,ux,uy,nx,ny,L,m,claroA}}
+ // filo: la misma sombra pegada al borde, sin salirse. en(t): los dos bordes a esa altura. En la cancha evitan recortar, que es lo que más cuesta.
+ const filo=w=>[...osc,...osc.map((o,i)=>entre(o,cla[i],w)).reverse()],en=t=>{let i=0;while(i<perfil.length-2&&perfil[i+1][0]<t)i++;const k=(t-perfil[i][0])/(perfil[i+1][0]-perfil[i][0]);return [entre(A[i],A[i+1],k),entre(B[i],B[i+1],k)]}
+ return {p:[...A,...B.slice().reverse()],A,B,osc,cla,banda,filo,en,ux,uy,nx,ny,L,m,claroA}}
 // ---- Manos: palma y cinco dedos articulados. Cada dedo: [largo, ángulo de la base, quiebre]. x sale del antebrazo, y va hacia el pulgar.
 F.MANOS={
  relajada:{n:'Relajada',d:[[25,-3,20],[28,0,22],[27,4,26],[22,9,30]],p:[24,16,6],pa:1},
@@ -169,16 +171,16 @@ function cuello(H,S0,ap,M){const {P,vista}=S0,a=P(S0.nuca),b=P(S0.cuello),T=M.pi
  if(vista==='espalda'){H.raya(r([-6,8],[-5,20],[-7,32]),2.2,T.p);H.raya(r([6,8],[5,20],[7,32]),2.2,T.p)}}
 F.cuello=cuello
 // ---- Figura sin cabeza. Devuelve dónde va la cabeza.
-F.cuerpo=(H,pose,vista,ap,M,deco)=>{const S0=esqueleto(pose,vista,ap),{P}=S0,lado=vista==='tres'||vista==='perfil',hond=q=>P(q.k)[2]+P(q.t)[2]+(vista==='perfil'?-q.l*60:0),[lej,cer]=hond(S0.I)<hond(S0.D)?[S0.I,S0.D]:[S0.D,S0.I]
+F.cuerpo=(H,pose,vista,ap,M,deco)=>{const S0=ap.S0?Object.assign(ap.S0,{vista,V:F.VISTAS[vista]}):esqueleto(pose,vista,ap),{P}=S0,lado=vista==='tres'||vista==='perfil',hond=q=>P(q.k)[2]+P(q.t)[2]+(vista==='perfil'?-q.l*60:0),[lej,cer]=hond(S0.I)<hond(S0.D)?[S0.I,S0.D]:[S0.D,S0.I]
  const mi=pose.mI||pose.mano||'relajada',md=pose.mD||pose.mano||'relajada',bL=brazo(H,S0.bI,S0,ap,M,lado,mi),bC=Object.assign(brazo(H,S0.bD,S0,ap,M,false,md),{cerca:true}),pz=pantalon(H,S0,ap,M,cer,lej),levantada=q=>(P(q.k)[2]-P(q.c)[2])>62
  const nL=lado?'brazo-lejano':'brazo-izquierdo',nC=lado?'brazo-cercano':'brazo-derecho',detras=b=>vista==='espalda'&&b.hondo<P(S0.pel)[2]-12
- if(lado)H.capa(nL,()=>{bL.todo();if(!ap.mangaLarga)H.pieza(bL.manga)});else for(const [b,n] of [[bL,nL],[bC,nC]])if(detras(b))H.capa(n+'-antebrazo',()=>b.ante())
+ if(lado)H.capa(nL,()=>{bL.todo();if(!ap.mangaLarga)H.pieza(bL.manga)});else for(const [b,n] of [[bL,nL],[bC,nC]])if(detras(b))H.capa(n+'-antebrazo',()=>{b.ante();b.solo();mangaSobre(H,b,S0,ap,M)})
  H.capa('cuello',()=>cuello(H,S0,ap,M))
  H.capa('pierna-lejana',()=>pierna(H,lej,S0,ap,M,lado))
   H.capa('pierna-cercana',()=>pierna(H,cer,S0,ap,M,false))
  H.capa('pantalon',()=>{H.grupo([pz.A,pz.pel,pz.B]);pz.pliegues(lado)})
  H.capa('camiseta',()=>torso(H,S0,ap,M,[],deco))
- const conManga=(b,n)=>{if(!detras(b))H.capa(n,()=>b.todo());else H.capa(n,()=>b.solo());H.capa(n+'-manga',()=>{mangaSobre(H,b,S0,ap,M)})}
+ const conManga=(b,n)=>{if(detras(b))return;H.capa(n,()=>b.todo());H.capa(n+'-manga',()=>{mangaSobre(H,b,S0,ap,M)})}
  if(!lado)conManga(bL,nL);conManga(bC,nC)
  const c=P(S0.cuello);return {S0,cabeza:[c[0],c[1]],inc:(pose.torso||0)*(vista==='perfil'?.5:vista==='tres'?.32:0)+(pose.lado||0)*(vista==='frente'?.4:0),manos:[P(S0.bI.m),P(S0.bD.m)],pies:[P(S0.I.t),P(S0.D.t)]}}
 // La manga que va por delante del torso se funde con el hombro: la tinta se apaga arriba.

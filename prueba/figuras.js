@@ -26,7 +26,7 @@ function patron(tipo,c,uv,ve,giro,esp){const x0=-90-giro+.1,x1=90-giro-.1,o=[]
 const TR=new Map(),trazos=d=>{let r=TR.get(d);if(r)return r;r=[];let x=0,y=0,z=null,cx=0,cy=0;const Q2=(a,b,X,Y)=>{for(let t=.25;t<1.01;t+=.25){const u=1-t;z.push([u*u*x+2*u*t*a+t*t*X,u*u*y+2*u*t*b+t*t*Y])}cx=a;cy=b;x=X;y=Y};for(const m of d.matchAll(/([MLHVQTAZ])([^MLHVQTAZ]*)/g)){const v=(m[2].match(/-?[\d.]+/g)||[]).map(Number);if(m[1]==='M'){z=[];r.push(z);for(let i=0;i<v.length;i+=2)z.push([x=v[i],y=v[i+1]])}else if(m[1]==='L')for(let i=0;i<v.length;i+=2)z.push([x=v[i],y=v[i+1]]);else if(m[1]==='H')z.push([x=v[0],y]);else if(m[1]==='V')z.push([x,y=v[0]]);else if(m[1]==='Q')for(let i=0;i<v.length;i+=4)Q2(v[i],v[i+1],v[i+2],v[i+3]);else if(m[1]==='T')Q2(2*x-cx,2*y-cy,v[0],v[1]);else if(m[1]==='A')for(let i=1;i<12;i++)z.push([x-v[0]*Math.sin(i*Math.PI/6),y+v[0]-v[0]*Math.cos(i*Math.PI/6)])}TR.set(d,r);return r}
 // Escudo bordado en la tela, con la forma y el signo del club.
 function escudo(H,uv,a,t,k,c1,c2,id,emb){const ep=H.espejo?-1:1,q=l=>l.map(p=>[...uv(a+p[0]*k*ep,t+p[1]*k),...(p[2]===0?[0]:[])]);const e=q([[-9,-9,0],[0,-11.5],[9,-9,0],[9,2],[0,12,0],[-9,2]]);H.ops.push({d:H.dibuja(e),s:'#201a22',w:4.4});H.ops.push({d:H.dibuja(e),s:'#f3c95a',w:2.4,f:c1})
- if(emb){H.ops.push({d:trazos(emb).map(z=>H.dibuja(q(z.map(p=>[(p[0]-20)*.36,(p[1]-20)*.36,0])))).join(''),f:c2,e:1});return}
+ if(emb){const L=trazos(emb).map(z=>H.dibuja(q(z.map(p=>[(p[0]-20)*.36,(p[1]-20)*.36,0]))));let d=L.join('');if(F.directo){d=new Path2D();for(const z of L)d.addPath(z)}H.ops.push({d,f:c2,e:1});return}
  const s=[[[1,-7,0],[-4,2,0],[0,2,0],[-2,8,0],[5,-1,0],[1,-1,0],[4,-7,0]],[[0,-7,0],[1.8,-2,0],[6,-2,0],[2.8,1,0],[4,6,0],[0,3,0],[-4,6,0],[-2.8,1,0],[-6,-2,0],[-1.8,-2,0]],[[-6.5,-5,0],[0,1,0],[6.5,-5,0],[6.5,0,0],[0,7,0],[-6.5,0,0]]][id%3];H.ops.push({d:H.dibuja(q(s)),f:c2})}
 // ---- Poses
 const quieto={torso:3,giro:-8}
@@ -100,11 +100,12 @@ F.dibujar=(ap,o={})=>{
  const claro=F.claridad(k.c1)>.55,num=k.numero||(k.patron==='lisa'||!k.patron||k.patron==='mangas'?(Math.abs(F.claridad(k.c1)-F.claridad(k.c2))>.28?k.c2:claro?'#1f2430':'#ffffff'):'#ffffff'),bor=F.claridad(num)>.5?tinte(k.c1,'#14121c',.72):'#fffaf0',mezcla=k.patron&&!['lisa','mangas'].includes(k.patron)
  const giro=F.VISTAS[v].tela,deco={patron:(uv,ve)=>patron(k.patron,k.c2,uv,ve,giro,o.espejo),encima(uv,ve,h){
   if(v==='espalda'){const a=-180;texto(h,uv,k.nombre||'',a,37,12,Math.min(7.4,50/Math.max(1,String(k.nombre||'').length)/1.36),String(k.nombre||'').length>7?2.3:2.8,num,mezcla?bor:null,.36);const s=String(ap.numero??'');texto(h,uv,s,a,96,64,s.length>1?22:32,s.length>1?10.5:12,num,bor,.5)}
-  else{const e=v==='perfil'?-16:0;if(k.escudo!==undefined)escudo(h,uv,(v==='perfil'?-22:33),58,1,k.c1,k.c2,k.escudo,k.emblema);if(k.aviso&&v!=='perfil')texto(h,uv,k.aviso,4,100,15,11.5-Math.max(0,k.aviso.length-6)*1.1,4.1,num,mezcla?bor:null,.4);if(v!=='perfil'&&ap.numero!==undefined)texto(h,uv,String(ap.numero),k.aviso?-20:-12,k.aviso?62:76,k.aviso?15:28,k.aviso?8:14,k.aviso?3.6:5.6,num,mezcla?bor:null,.4)}}}
+  else{const e=v==='perfil'?-16:0;const fig=F.Tela.figura;if(k.figEscudo&&fig)fig(h,uv,k.figEscudo,v==='perfil'?-20:33,56,28);else if(k.escudo!==undefined)escudo(h,uv,(v==='perfil'?-22:33),58,1,k.c1,k.c2,k.escudo,k.emblema);if(k.figMarca&&fig){if(v!=='perfil')F.Tela.marca(h,uv,k,100,80,false)}else if(k.aviso&&v!=='perfil')texto(h,uv,k.aviso,4,100,15,11.5-Math.max(0,k.aviso.length-6)*1.1,4.1,num,mezcla?bor:null,.4);if(v!=='perfil'&&ap.numero!==undefined)texto(h,uv,String(ap.numero),k.aviso||k.figMarca?-20:-12,k.aviso||k.figMarca?62:76,k.aviso||k.figMarca?15:28,k.aviso||k.figMarca?8:14,k.aviso||k.figMarca?3.6:5.6,num,mezcla?bor:null,.4)}}}
  let r;const esc=ap.alto||1,cabK=ap.cabeza||.92
- H.con([esc,0,0,esc,0,0],()=>{r=F.cuerpo(H,pose,v,{...A,pelo:undefined},M,deco)
+ if(o.soloCabeza){H.ops=[];F.cabeza(H,v,A);return {ops:H.ops}}
+ H.con([esc,0,0,esc,0,0],()=>{r=F.cuerpo(H,pose,v,{...A,pelo:undefined,S0:o.S0},M,deco)
   const a=(r.inc+(pose.cab||0)*(v==='espalda'?0:1)+(o.cabeza||0))*G,co=Math.cos(a)*cabK,si=Math.sin(a)*cabK;r.a=a
-  H.capa('cabeza',()=>H.con([co,si,-si,co,r.cabeza[0]+(v==='perfil'?2:0),r.cabeza[1]+(v==='espalda'?4:0)],()=>F.cabeza(H,v,A)))
+  H.capa('cabeza',()=>o.cabezaFn?o.cabezaFn(H,o.S0):H.con([co,si,-si,co,r.cabeza[0]+(v==='perfil'?2:0),r.cabeza[1]+(v==='espalda'?4:0)],()=>F.cabeza(H,v,A)))
   if(pose.copa)H.capa('copa',()=>copa(H,r))})
  r.ops=H.ops;r.cabeza=[r.cabeza[0]*esc,r.cabeza[1]*esc];r.pies=r.pies.map(p=>[p[0]*esc,p[1]*esc]);return r}
 function w0(pe,v,A,H){return v==='tres'&&pe.atrasTres?()=>pe.atrasTres(H,A):v==='perfil'&&pe.atrasPerfil?()=>pe.atrasPerfil(H,A):null}
@@ -119,5 +120,12 @@ F.PILOTOS={
  arquero:{nombre:'Simón Vidal',puesto:'ARQ',numero:1,cuerpo:'largo',medidas:{la:1.05,lb:1.1,ma:1.06},alto:1.05,piel:0,cara:'pomulos',nariz:'larga',ojos:'normal',ceja:'recta',boca:'ancha',pelo:'puntas',tinte:2,barba:'nada',iris:3,botin:'amarillo',pose:'listo',gesto:'concentrado',edad:27,ritmo:3,guantes:'#f2f0ea'}}
 F.GESTOS.enojoLeve={n:'Serio',ci:4.2,ce:-1.6,ab:.78,in:1,m:[2,0],b:[1.4,0,0,-1,0],pr:1}
 F.KITS={club:{c1:'#1f6f5c',c2:'#f6c445',pant:'#f4efe2',pant2:'#1f6f5c',media:'#1f6f5c',patron:'lisa',cuello:'v',escudo:0,aviso:'',nombre:''},arquero:{c1:'#f08a2c',c2:'#27304a',pant:'#27304a',pant2:'#f08a2c',media:'#f08a2c',patron:'lisa',cuello:'redondo',escudo:0,larga:1}}
-F.texto=texto;F.sinTilde=sinTilde
+F.texto=texto;F.sinTilde=sinTilde;F.Tela={patron,escudo,copa}
+// Dos generaciones conviven: la ilustrada (este archivo) y la clásica (figuras2.js). Manda o.gen; si no, lo elegido en Ajustes.
+const ilustrado=F.dibujar;F.gen=()=>typeof gente==='undefined'||gente()!=='ilustrado'?'nuevo':'ilustrado'
+F.dibujar=(ap,o={})=>(o.gen||F.gen())==='nuevo'&&F.Dos?F.Dos.dibujar(ap,o):ilustrado(ap,{...o,vista:{frente:'tres',atras:'espalda'}[o.vista]||o.vista})
+// Partido: mismo dibujo, con el esqueleto que armó la coreografía y los trazos directos.
+const suelta=(ap,o)=>{F.directo=1;try{return F.dibujar(ap,o).ops}finally{F.directo=0}}
+F.soloCabeza=(ap,v,gesto,gen)=>suelta({...ap,alto:1,cabeza:1},{vista:v,gesto,gen,soloCabeza:1,chico:1,parpado:1})
+F.enCancha=(ap,o)=>suelta({...ap,alto:1},{...o,chico:1,parpado:1,tinta:o.gen==='nuevo'?7.4:7,vista:{frente:'tres',tres:'tres',perfil:'perfil',atras:'espalda',espalda:'espalda'}[o.fija]||(o.giro<72?'tres':o.giro<118?'perfil':'espalda')})
 })(FIG)
