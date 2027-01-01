@@ -67,8 +67,9 @@ function headArt(id,view,chica){
   if(behind)for(let i=0;i<9;i++)curl(-12+i%3*(back?12:10),-12+Math.floor(i/3)*7.5,i+3,.92)
   for(let i=0;i<11;i++){const a=i*.315;curl(-19*Math.cos(a)*(view===3?.95:1),-6-Math.sin(a)*(puff===3?16:14),i)}
   const band=back?'M-21.5 -9 Q0 -4 21.5 -9 L21 -4.5 Q0 .5 -21 -4.5Z':view===3?'M-22 -9 Q-3 -4 18 -11 L18 -6.5 Q-3 .5 -21.5 -4.5Z':'M-22 -10 Q-3 -15 20 -11 L20 -6 Q1 -9 -19 -4Z'
-  curve(band,'#ff7623',1);curve(back?'M-20 -8 Q0 -3 20 -8 L20 -6.7 Q0 -1.7 -20 -6.7Z':view===3?'M-20.5 -8 Q-3 -3 17 -10 L17 -8.6 Q-3 -1.6 -20.5 -6.6Z':'M-18 -8 Q-3 -13 19 -10 L16 -9 Q0 -10 -18 -6','#ffc541')
-  if(behind){const x=back?0:-6;curve('M'+(x-2)+' -5 L'+(x-6)+' 5 L'+(x-1)+' 2 L'+(x+4)+' 6 L'+(x+2)+' -5Z','#ff7623',1);blob(x,-4,3,2.6,'#ffc541',.9)}
+  // La vincha es solo de Milo: antes la llevaba la mitad de los futbolistas y los retratos parecían el mismo.
+  if(id===0){curve(band,'#ff7623',1);curve(back?'M-20 -8 Q0 -3 20 -8 L20 -6.7 Q0 -1.7 -20 -6.7Z':view===3?'M-20.5 -8 Q-3 -3 17 -10 L17 -8.6 Q-3 -1.6 -20.5 -6.6Z':'M-18 -8 Q-3 -13 19 -10 L16 -9 Q0 -10 -18 -6','#ffc541')
+  if(behind){const x=back?0:-6;curve('M'+(x-2)+' -5 L'+(x-6)+' 5 L'+(x-1)+' 2 L'+(x+4)+' 6 L'+(x+2)+' -5Z','#ff7623',1);blob(x,-4,3,2.6,'#ffc541',.9)}}
   else if(!front)curve('M-7 -19 Q8 -24 5 -14 Q1 -8 8 -6 Q-3 -3 0 -14 Q1 -18 -7 -15Z',hair,1)
   if(puff===3)dome(back?0:-12,back?-26:-23,10,8,hair,1.3)
  }else for(let i=0;i<8;i++)tuft(-17+i*4.5,-10-Math.sin(i*.42)*6,back?(i-3.5)*.13-.2:puff===1?-.46:.26)

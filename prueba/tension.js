@@ -28,7 +28,7 @@ const Momentos=(()=>{
   const [t,s]=TEXTOS[tipo];announce(t,extra||s);emit('momento',{tipo})
  }
  const JUGADA=['rebote','jugada','primera'];let palo={t:-9,red:false},manos_=-9
- on('post',()=>{palo={t:clock,red:lastShot?lastShot.red:true}})
+ on('post',()=>{palo={t:clock,red:lastShot?lastShot.red:true,m:match}})
  on('goal',({home})=>{
   const m=match;if(!m||m.phase==='penales')return
   // Mayor desventaja sufrida hasta acá, reconstruida de los goles del partido: vale también al retomar.
@@ -43,7 +43,8 @@ const Momentos=(()=>{
   if(mios[ultimo?.pid]===3)return anotar('triplete',quien)
   // Los que dependen de la jugada y no del marcador. Uno solo por gol y no se repite antes de diez minutos.
   const u=(m.momentos||[]).filter(x=>JUGADA.includes(x.tipo)).at(-1);if(u&&minuteOf(m)-u.min<10)return
-  if(clock-palo.t<4&&palo.t<=clock&&!palo.red)return anotar('rebote',quien)
+  if(palo.m===match&&clock-palo.t<4&&palo.t<=clock&&!palo.red) // el palo del partido anterior no cuenta: el reloj arranca de cero
+   return anotar('rebote',quien)
   if(ultimo?.primera)return anotar('primera',quien)
   if(ultimo?.cadena>=3)return anotar('jugada',ultimo.cadena+' pases y adentro')
  })

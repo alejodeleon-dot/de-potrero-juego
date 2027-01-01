@@ -100,7 +100,10 @@ function primerPartido(){
 }
 const teamPage=train=>oficina(train?'entrenamiento':'plantel')
 // Economía, oficina e inicio. club.js es el único que guarda: las pantallas devuelven un club nuevo y esto lo escribe.
-const cerrarInicio=()=>{Inicio.close();Oficina.aviso('')}
+// Dos direcciones artísticas sobre el mismo club: Original (Inicio) y Potrero Clásico (Clasico). Si la segunda falla, sigue la primera.
+const mapaClasico=()=>prefs.arte==='clasico'&&typeof Clasico!=='undefined'&&!Clasico.roto
+const abrirMapa=()=>{if(mapaClasico())try{return Clasico.open(estadoInicio(),ACCIONES)}catch(e){console.warn(e);Clasico.roto=true;Clasico.close()}Inicio.open(estadoInicio(),ACCIONES)}
+const cerrarInicio=()=>{Inicio.close();if(typeof Clasico!=='undefined')Clasico.close();Oficina.aviso('')}
 const guardarClub=c=>{club=c;persist();return club}
 const hayCopas=()=>typeof Torneos!=='undefined'
 function oficina(pantalla,mas={}){
@@ -125,18 +128,20 @@ function proximoRival(){
 }
 // Cuántas monedas deja el partido elegido si ganás 2 a 1, empatás o perdés.
 const cobro=(f,won)=>ECON.income(club,{minutes:DURATIONS[opts[2]],skill:opts[1],goals:won<0?1:2,away:won>0?1:2,won,nivel:f.nivel,tired:ECON.friendliesInARow(club)}).coins
-const estadoInicio=()=>({club,offers:Object.fromEntries(ECON.WORKS.map(k=>[k,ECON.offer(club,k)])),boardLocks:[0,1,2].map(i=>ECON.boardLock(club,i)),next:proximoRival()})
+const estadoInicio=()=>({club,offers:Object.fromEntries(ECON.WORKS.map(k=>[k,ECON.offer(club,k)])),boardLocks:[0,1,2].map(i=>ECON.boardLock(club,i)),next:proximoRival(),arte:{cam:prefs.claCam,ren:prefs.claRen,bot:prefs.claBot,let:prefs.claLet,lab:PRUEBA||prefs.claLab}})
 function jugar(){const i=resumeInfo();if(i&&!i.quick)savedAction('seguir');else if(hayCopas()&&Torneos.proximo(club))copas('previa');else pre()}
 let jugarDeCopa=null
 function copas(vista=''){if(!hayCopas())return pre();cerrarInicio();Torneos.pantalla(club,{jugar:p=>{jugarDeCopa=p;begin(false);jugarDeCopa=null},volver:'home',guardar:()=>persist()},vista)}
-const ACCIONES={play(){jugar()},matches(){pre()},cups(){copas()},training(){oficina('entrenamiento')},squad(){oficina('plantel')},market(){oficina('fichajes')},shop(){oficina('tienda')},settings(){settingsFrom='home';settings()},
+const ACCIONES={play(){jugar()},matches(){pre()},cups(){copas()},training(){oficina('entrenamiento')},squad(){oficina('plantel')},market(){oficina('fichajes')},shop(){oficina('tienda')},museum(){oficina('logros')},fallo(){home();Oficina.aviso('No se pudo abrir la ciudad. Seguís con el estilo Original.')},settings(){settingsFrom='home';settings()},
+ // El laboratorio visual solo toca estas preferencias de dibujo: nunca el club.
+ gusto(k,v){if(['claCam','claRen','claBot','claLet'].includes(k)){setPref(k,v);return estadoInicio()}},
  sponsor(i){oficina('patrocinadores',{valla:i})},
  upgrade(id){const r=ECON.buy(club,id);if(r.ok){guardarClub(r.club);const l=ECON.claim(club);if(l.ok){guardarClub(l.club);Oficina.aviso('Logro: '+l.got[0].name+' · +'+l.got.reduce((n,g)=>n+g.chips,0)+' fichas')}}else Oficina.aviso(r.why);return estadoInicio()}}
 function home(){
  if(!club)return start()
  const d=Oficina.alDia(club);if(d.cambio)guardarClub(d.club)
  menuOpen=true;paused=false;closeSheet();clear('menú');document.body.classList.toggle('lobby',true);hub.className='';hub.innerHTML=''
- Inicio.open(estadoInicio(),ACCIONES)
+ abrirMapa()
  const t=takeNotice()||(failed?'No se pudo guardar. El progreso dura solo esta sesión.':'')||(d.rep?'Se reconoce lo que ya jugaste: +'+d.rep+' de reputación.':'')||(d.logros.length?'Logro: '+d.logros[0].name+' · +'+d.logros.reduce((n,g)=>n+g.chips,0)+' fichas':'');if(t)Oficina.aviso(t)
 }
 function careerPage(){
@@ -152,25 +157,27 @@ const resumenPrevia=()=>[[5,7,9,11][opts[0]]+' contra '+[5,7,9,11][opts[0]],eleg
 function pre(tablero=false){
  if(pendingCourse())return resumePage() // primero se sigue o se cierra el que quedó empezado
  const f=setFoe(rivalDelBarrio().id),kit=palettes[club.colors[awayKit]],u=f.players[f.fig[0]],suya=kitContra(f,kit,club.patterns[awayKit]),cl=Arranque.esClasico(f)
- page('<div class="copas previa amistoso"><div class="cartel"><div class="cinta"></div><div class="cinta dos"></div><p class="cabeza2">'+(cl?'Contra los vecinos de siempre':'Partido de barrio')+' · en tu cancha</p><h2>'+(cl?'El clásico':['Amistoso','Por los puntos','Mano a mano'][opts[4]])+'</h2>'
-  +'<div class="contra"><div><span class="mi">'+badge(club.crest,kit)+'</span><b>'+safe(club.name)+'</b></div><em>VS</em><div>'+escudoDe(f,suya)+'<b>'+f.name+'</b></div></div>'
+ page('<div class="copas previa amistoso"><div class="cartel"><p class="cabeza2">'+(cl?'Contra los vecinos de siempre':'Partido de barrio')+' · en tu cancha</p><h2>'+(cl?'El clásico':['Amistoso','Por los puntos','Mano a mano'][opts[4]])+'</h2>'
+  +'<div class="contra"><div><span class="mi">'+badge(club.crest,kit)+'</span><b>'+safe(club.name)+'</b></div><em>vs</em><div>'+escudoDe(f,suya)+'<b>'+f.name+'</b></div></div>'
   +'<p class="lema">'+f.lema+'. <span>'+f.barrio+'</span></p>'
   +'<div class="ficha"><canvas id="figura" width="300" role="img" aria-label="'+u.name+'"></canvas><p><small>Su figura</small><b>'+u.number+' · '+u.name+'</b>'+f.fig[1][0].toUpperCase()+f.fig[1].slice(1)+'.</p></div>'
   +'<div class="juego"><p><small>Qué se gana</small>'+(cobro(f,1)===cobro(f,-1)?'Es el debut: <b>'+cobro(f,1)+' monedas</b>, salga como salga.':'Ganando, unas <b>'+cobro(f,1)+' monedas</b>. Empatando '+cobro(f,0)+', perdiendo '+cobro(f,-1)+'.')+'</p><p><small>Historial</small>'+Arranque.mano(club,f)+'</p></div></div>'
   +'<div class="pie"><div class="eleccion"><p>'+resumenPrevia()+'</p>'+btn('cambiar','Cambiar')+'</div>'+btn('begin','Salir a la cancha','go')+'</div>'
   +(tablero?'<div class="tablero" role="dialog" aria-label="Opciones del partido"><div class="caja"><div class="opciones">'+EN_PREVIA.map(k=>fila(k)).join('')+'</div>'+btn('listo','Listo','go')+'</div></div>':'')+'</div>','home')
- hub.className='copa muro-potrero v-previa';paint($('#figura'),u,suya,f.pattern,false,f.crest)
+ hub.className='copa muro-potrero v-previa';Torneos.cabecera('Partido','','',club);paint($('#figura'),u,suya,f.pattern,false,f.crest)
 }
 // Lo que llevan puesto y cómo llegan: el cansancio sale de economy.js. En el partido rápido están todos enteros.
 function ponerse(fast){
  if(club)Object.assign(PUESTO,Oficina.vestir(club))
  if(!fast)units.forEach((u,i)=>{const q=u.red?null:person(false,i);if(q)u.sta=ECON.condition(q).stamina})
 }
+// Campo del amistoso, respecto del justo: chico es el largo de 0.5.0, mediano queda a mitad de camino y grande es un décimo más largo.
+const CAMPOS=[()=>1,n=>LARGO_ANTES[n]/LARGO[n],n=>(1+LARGO_ANTES[n]/LARGO[n])/2,()=>1.1]
 function begin(fast){
  cerrarInicio();const copa=!fast&&jugarDeCopa
  if(!fast&&!resuming&&pendingCourse())return resumePage() // un oficial sin terminar se sigue o se abandona, no se esquiva
  lab=false;$("#repeat").hidden=true;applySize(preferredSize);quick=fast;game=null;menuOpen=false;closeSheet();document.body.classList.toggle('lobby',false);hub.innerHTML='';hub.className=''
- format=copa?copa.format:fast?rapidoFacil?5:7:[5,7,9,11][opts[0]];seven=format===7;skill=copa?copa.skill:fast?rapidoFacil?0:2:opts[1];pitch=copa||fast?defaultPitch(format):[defaultPitch(format),1,1.25,1.5][opts[3]]
+ format=copa?copa.format:fast?rapidoFacil?5:7:[5,7,9,11][opts[0]];seven=format===7;skill=copa?copa.skill:fast?rapidoFacil?0:2:opts[1];pitch=defaultPitch(format)*(copa||fast?1:CAMPOS[opts[3]]?.(format)??1)
  // El partido rápido usa el club si existe, pero no guarda resultado.
  const source=club||eleven()
  const ropa=fast||copa?0:awayKit;setFoe(copa?copa.rival.id:foe.id,palettes[source.colors[ropa]],source.patterns[ropa]);setVenue(copa?copa.venue:!fast&&club&&VENUES.propio?'propio':prefs.venue,club?.ground,!copa&&!!club&&ECON.effects(club).night&&club.played%2===1);if(typeof lleno!=='undefined')lleno=Nivel.gente(copa,fast)
@@ -187,7 +194,7 @@ function begin(fast){
 const results=()=>oficina('resumen')
 function settings(){
  const parte=(t,k,nota='')=>'<section class="panel"><h3>'+t+'</h3>'+(nota?'<p>'+nota+'</p>':'')+k.map(x=>fila(x,true)).join('')+'</section>'
- page('<h2>Configuración</h2><div id="ajustes" class="ajustes">'+parte('Partido rápido y amistosos',PREVIAS,'Se eligen antes de salir a la cancha. Los torneos fijan los suyos.')+parte('Sonido',PANELES.sonido)+parte('Cámara y pantalla',GENERALES)
+ page('<h2>Configuración</h2><div id="ajustes" class="ajustes">'+(typeof Clasico==='undefined'?'':parte('Dirección artística',['arte','claLab']))+parte('Partido rápido y amistosos',PREVIAS,'Se eligen antes de salir a la cancha. Los torneos fijan los suyos.')+parte('Sonido',PANELES.sonido)+parte('Cámara y pantalla',GENERALES)
   +'<details class="panel"><summary>Teclado y opciones viejas</summary>'+options('sx','Escala de cancha',['A · Compacta','B · Equilibrada','C · Grande'],preferredSize)+options('cam','Todas las cámaras',[...SHOTS.map(s=>s.name+' (anterior)'),VISTAS[3].name,VISTAS[4].name],lens.index)+options('extra','Pase adicional a E y J',['X','C','L','Z'],['KeyX','KeyC','KeyL','KeyZ'].indexOf(customKey))+'<p>Flechas o WASD para moverte. Shift para correr, E pase, F largo, Q barrida, espacio remate, G cambio y P pausa.</p></details></div>'+(settingsFrom==='home'?'<section class="panel"><h3>Mi club</h3><div class="menu">'+btn('edit','Colores y escudo')+btn('stats','Estadísticas')+(club.last?btn('results','Último partido'):'')+btn('export','Guardar copia')+btn('import','Restaurar copia')+btn('clubes','Mis clubes')+btn('start','Ir a la portada')+(resumeInfo()?btn('pendiente','Partido sin terminar'):'')+'</div></section>':'')+'<section class="panel"><h3>Aprender</h3><div class="menu">'+btn('pistas',Arranque.repite?'Listo: salen en el próximo partido':'Ver las pistas otra vez')+btn('lab','Practicar remates al arquero')+'</div></section>'+btn(settingsFrom,'Listo','go wide'),settingsFrom)
  $('#sx').onchange=e=>preferredSize=e.target.selectedIndex;$('#cam').onchange=e=>{selectShot(e.target.selectedIndex);marcar($('#ajustes'))};$('#extra').onchange=e=>customKey='Key'+e.target.value
 }

@@ -1,5 +1,5 @@
 /* Interfaz del partido. Los controles táctiles reservan su zona y la barra inferior ocupa solo el espacio libre. */
-:root{--sl:max(12px,env(safe-area-inset-left));--sr:max(12px,env(safe-area-inset-right));--st:max(10px,env(safe-area-inset-top));--sb:max(12px,env(safe-area-inset-bottom));--k:clamp(48px,15vh,64px);--pad:clamp(104px,31vh,132px);--deep:#071f2e;--gold:#ffcb40}
+:root{--sl:max(12px,env(safe-area-inset-left));--sr:max(12px,env(safe-area-inset-right));--st:max(10px,env(safe-area-inset-top));--sb:max(12px,env(safe-area-inset-bottom));--k:clamp(48px,15vh,64px);--pad:clamp(104px,31vh,132px);--deep:#071f2e;--gold:#ffcb40;--vos:#ffd52e;--tuyo:#54f0ff;--ellos:#ff8d73;--tiza:#fff6dc;--cartel:var(--dp-pano)}
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--deep);color:#fff7db;font:700 14px system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
@@ -8,69 +8,93 @@ body{margin:0;background:var(--deep);color:#fff7db;font:700 14px system-ui,sans-
 #view{position:absolute;inset:0;width:100%;height:100%;display:block}
 button{font:700 14px system-ui,sans-serif;color:#fff;border:0;cursor:pointer}
 button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #fff;outline-offset:2px}
-#board{position:absolute;left:var(--sl);top:var(--st);display:grid;pointer-events:none;filter:drop-shadow(0 2px 5px #0006)}
-#board .line{display:flex;align-items:center;gap:7px;background:var(--deep);border-radius:11px 11px 11px 0;padding:5px 9px;font-size:16px}
-#board svg{width:24px;height:27px;display:block}
-#score{background:var(--gold);color:var(--deep);border-radius:7px;padding:2px 9px;font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
-#board .time{justify-self:start;display:flex;gap:8px;background:#0f4257;border-radius:0 0 11px 11px;padding:2px 11px 4px;font-size:14px;font-variant-numeric:tabular-nums}
+/* Franja de arriba: marcador, minimapa y pausa comparten los mismos 54 puntos; debajo, todo es cancha.
+   El marcador es una chapa pintada: sin cajita amarilla (ese color queda para vos y el remate) y con la cinta de cada camiseta. */
+#board{position:absolute;left:var(--sl);top:var(--st);pointer-events:none}
+#board .sub{display:flex;width:0}
+@media(max-width:389px){#board .line{gap:4px;padding:0 6px;font-size:17px}#board svg{width:17px;height:20px}#board #score{font-size:22px;padding:0 3px}#board~#map{width:84px;height:44px}}
+#board .line{display:flex;align-items:center;gap:5px;background:var(--deep);padding:0 8px;height:34px;font:700 19px/1 var(--cartel);border-bottom:3px solid;border-image:linear-gradient(90deg,var(--ka,#4ee6e0) 0 50%,var(--kb,#ff7b60) 50%) 1}
+#board svg{width:20px;height:23px;display:block}
+#score{color:var(--tiza);padding:0 5px;font-size:25px;line-height:31px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.02em}
+#board .time,#estado{height:20px;padding:0 9px 0 8px;display:flex;align-items:center;gap:7px;background:var(--deep);font:700 15px/1 var(--cartel);font-variant-numeric:tabular-nums;white-space:nowrap}
+#board .time{clip-path:polygon(0 0,100% 0,calc(100% - 7px) 100%,0 100%);padding-right:14px}
+/* Qué se está por jugar (lateral, córner, saque) y de quién es: va en la chapa, nunca sobre la jugada. */
+#estado{background:var(--ellos);color:var(--deep);clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);padding:0 13px;margin-left:-4px;font-weight:800}#estado.mio{background:var(--vos)}
 #phase{color:#8ff0dd}
-#pause{position:absolute;right:var(--sr);top:var(--st);width:48px;height:46px;border-radius:12px;background:var(--deep);display:flex;gap:5px;align-items:center;justify-content:center;z-index:4}
+#pause{position:absolute;right:var(--sr);top:var(--st);width:44px;height:44px;border-radius:4px;background:#071f2ed9;display:flex;gap:5px;align-items:center;justify-content:center;z-index:4}
 #pause::before{content:'';position:absolute;inset:-8px}#pause:active{background:#1b566a}
 #pause i{pointer-events:none;width:5px;height:17px;background:#fff;border-radius:2px}
-/* Cartel de avisos: ocupa el lugar de la barra (tarjetas y minimapa), que ya estaba fuera del juego. */
-#banner{position:absolute;left:50%;bottom:max(8px,env(safe-area-inset-bottom));width:min(560px,92vw);height:68px;transform:translate(-50%,10px);z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 12px;text-align:center;pointer-events:none;opacity:0;transition:opacity .14s,transform .14s;background:var(--deep);border-radius:14px;border:2px solid #2c6072}
-#banner.show{opacity:1;transform:translate(-50%,0)}
-#banner b{font:italic 900 clamp(20px,5.4vmin,28px)/1 Arial,sans-serif;color:var(--gold);letter-spacing:-.02em}
-#banner span{font-size:14px;line-height:1.15;color:#e6f4f2;text-wrap:balance}
+/* Cartel de avisos. Con la pelota en juego ocupa la franja del marcador; con el juego parado (gol, saques, tiempos) cuelga justo debajo. */
+#banner{margin:0!important;position:absolute;left:var(--sl);right:calc(var(--sr) + 52px);top:calc(var(--st) + 60px);height:54px;transform:translateY(-8px);z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:3px 12px;text-align:center;pointer-events:none;opacity:0;transition:opacity .14s,transform .14s;background:var(--deep);border-left:6px solid var(--gold)}
+#banner.vivo{top:var(--st)}#banner:not(.vivo){right:var(--sr)}
+#banner.show{opacity:1;transform:none}
+#banner b{font:italic 900 clamp(19px,5vmin,24px)/1 Arial,sans-serif;color:var(--gold);letter-spacing:-.02em}
+#banner span{font-size:13px;letter-spacing:-.015em;line-height:1.15;color:#e6f4f2;text-wrap:balance}
 #banner span:empty{display:none}
-#banner.gol{background:var(--gold);border-color:#fff}#banner.gol b,#banner.gol span{color:var(--deep)}#banner.gol b{font-size:clamp(26px,7vmin,34px)}
+#banner.gol{background:var(--gold);border-color:var(--tiza)}#banner.gol b,#banner.gol span{color:var(--deep)}#banner.gol b{font-size:clamp(23px,6.4vmin,28px)}
 #banner.contra{border-color:#ff7b60}#banner.contra b{color:#ff9d85}
 #score.late{animation:late .9s ease-out}
-@keyframes late{0%{transform:scale(1)}18%{transform:scale(1.18);background:#fff}45%{transform:scale(1)}65%{transform:scale(1.12)}100%{transform:scale(1)}}
-#shootout{position:absolute;right:calc(var(--sr) + 58px);top:var(--st);background:var(--deep);border-radius:11px;padding:6px 11px;font-size:13px;display:grid;gap:3px;pointer-events:none}
+@keyframes late{0%{transform:scale(1)}18%{transform:scale(1.18);background:var(--vos);color:#0b1a26}45%{transform:scale(1);background:var(--vos);color:#0b1a26}65%{transform:scale(1.12)}100%{transform:scale(1)}}
+#shootout{position:absolute;right:calc(var(--sr) + 52px);top:var(--st);background:var(--deep);border-radius:4px;padding:6px 11px;font-size:13px;display:grid;gap:3px;pointer-events:none}
 #shootout div{display:flex;gap:5px;align-items:center}#shootout b{width:36px}
 #shootout i{width:12px;height:12px;border-radius:50%;border:2px solid #7e99a5}#shootout i.ok{background:#4fe08a;border-color:#4fe08a}#shootout i.no{background:#ff6a4d;border-color:#ff6a4d}
-#bar{position:absolute;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(760px,96vw);display:flex;align-items:flex-end;justify-content:center;gap:8px;pointer-events:none}
-.card{flex:1 1 0;min-width:0;max-width:240px;display:flex;align-items:center;gap:7px;background:#071f2ef2;border-radius:13px;padding:4px 9px 4px 4px;height:54px;border:2px solid var(--gold)}
-.card.rival{border-color:#ff7b60;padding:4px 4px 4px 9px}
-.card canvas{width:44px;height:44px;border-radius:9px;background:#1a5a66;flex:none}.card.rival canvas{background:#6d2f3c}
+/* Fichas: un renglón por jugador en el borde de abajo, donde nunca hay juego. Número, nombre y aire. */
+#bar{position:absolute;bottom:max(6px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:10px;pointer-events:none}
+.card{width:158px;min-width:0;display:flex;align-items:center;height:26px;background:#071f2ed9;border-left:4px solid var(--vos);padding:0 6px 0 5px}
+.card.rival{border-left:0;border-right:4px solid var(--ellos);padding:0 5px 0 6px}
 .card>div{flex:1;min-width:0}
-.card p{margin:0 0 5px;display:flex;align-items:center;gap:5px;font-size:clamp(13px,1.6vw,16px);letter-spacing:-.01em;line-height:1.1}
+.card p{margin:0 0 2px;display:flex;align-items:center;gap:5px;font-size:13px;letter-spacing:-.01em;line-height:15px}
 .card p span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}.card.rival p span{text-align:right}
-.card p b{color:var(--deep);background:var(--gold);border-radius:6px;padding:1px 5px;font-weight:900}.card.rival p b{background:#ff8d73}
-.sta{height:8px;border-radius:5px;background:#28495a;overflow:hidden}.sta i{display:block;height:100%;width:100%;background:#58e08f;border-radius:5px;transform-origin:left}
-.sta i.low{background:#ffa733}.sta i.out{background:#ff5f45}.card.rival .sta i{transform-origin:right}
-#map{width:131px;height:68px;border-radius:10px;flex:none}
+.card p b{color:var(--vos);font:700 16px/15px var(--cartel)}.card.rival p b{color:var(--ellos)}
+.sta{height:4px;background:#ffffff33;overflow:hidden}.sta i{display:block;height:100%;width:100%;background:#58e08f}
+.sta i.low{background:#ffa733}.sta i.out{background:#ff5f45}
+#map{position:absolute;right:calc(var(--sr) + 52px);top:var(--st);width:100px;height:52px;border-radius:3px;pointer-events:none}
+.pens #map{visibility:hidden}@media(orientation:landscape){#pista:not([hidden])~#map{visibility:hidden}}
 #pad,#acts{display:none}
 #keys{position:absolute;right:var(--sr);top:calc(var(--st) + 50px);max-width:230px;text-align:right;font-size:13px;line-height:1.45;color:#fff;text-shadow:0 1px 3px #000c;pointer-events:none;transition:opacity .5s}
 #keys.gone{opacity:0}
 .touch #keys{display:none}
-.touch #pad{display:grid;place-items:center;position:absolute;left:var(--sl);bottom:calc(var(--sb) + 4px);width:var(--pad);height:var(--pad);border-radius:50%;background:#0a2a3aa8;border:3px solid #ffffffa6;z-index:3}
+/* La palanca va sobre la cancha. La perilla tiene su propia capa: así, al moverla, Safari la corre sin volver a pintar la palanca.
+   Antes la repintaba por pedacitos medidos en puntos enteros y el borde suavizado que caía afuera quedaba marcado: eran las rayas fantasma. */
+.touch #pad{display:grid;place-items:center;position:absolute;left:var(--sl);bottom:calc(var(--sb) + 4px);width:var(--pad);height:var(--pad);border-radius:50%;background:#071f2e5c;border:2px solid #ffffff8f;z-index:3;isolation:isolate}
 #pad::before{content:'';position:absolute;inset:-18px;border-radius:50%}
-#pad.boost{border-color:var(--gold)}
-#pad b{width:46%;height:46%;border-radius:50%;background:#ffffffd9;pointer-events:none}#pad.boost b{background:var(--gold)}
+#pad.boost{border-color:var(--vos)}
+#pad b{width:44%;height:44%;border-radius:50%;background:#fffc;pointer-events:none;will-change:transform;transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden}#pad.boost b{background:var(--vos)}
 .touch #acts{display:grid;position:absolute;right:var(--sr);bottom:calc(var(--sb) + 4px);grid-template-columns:repeat(3,var(--k));grid-auto-rows:var(--k);gap:9px;z-index:3}
-#acts button{position:relative;border-radius:50%;padding:0;font-size:clamp(12px,3.1vh,14px);letter-spacing:-.02em;transition:transform .16s ease-out,filter .16s ease-out,box-shadow .16s;border:2px solid #ffffff8c;background:#0f4257e6;color:#fff;box-shadow:0 3px 0 #04141fcc}
+#acts button{position:relative;border-radius:50%;padding:0 0 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:clamp(12px,3.1vw,13px);line-height:1;letter-spacing:-.02em;transition:transform .16s ease-out,filter .16s ease-out,box-shadow .16s;border:2px solid #ffffff80;background:#0f4257d9;color:#fff}
+/* Cada acción con su dibujo, que cambia junto con el nombre (data-i lo pone hud.js). */
+#acts button::before{content:'';width:28px;height:20px;flex:none;background:center/contain no-repeat;pointer-events:none}
+#acts [data-i=pica]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='4' r='2.6' fill='%23fff'/%3E%3Cpath d='M2 17l3-8 4 4v5M13 10h12M20 5l5 5-5 5'/%3E%3C/svg%3E")}
+#acts [data-i=cambio]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h17M17 3l4 4-4 4M24 14H7M11 10l-4 4 4 4'/%3E%3C/svg%3E")}
+#acts [data-i=largo]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 16C7 2 18 2 23 12M24 6v7h-7'/%3E%3Ccircle cx='3.6' cy='16.6' r='1.6' fill='%23fff'/%3E%3C/svg%3E")}
+#acts [data-i=apoyo]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='6' r='2.8' fill='%23fff'/%3E%3Ccircle cx='22' cy='6' r='2.8' fill='%23fff'/%3E%3Cpath d='M6 12v5M22 12v5M10.500 10h7M14.500 6.500 18 10l-3.500 3.500'/%3E%3C/svg%3E")}
+#acts [data-i=correr]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h7M1 10h7M3 15h7M13 3l7 7-7 7M20 3l7 7-7 7'/%3E%3C/svg%3E")}
+#acts [data-i=gambeta]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17 10 5l6 11 6-10M17 5l5.500 .5L24 11'/%3E%3C/svg%3E")}
+#acts [data-i=barrida]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7' cy='5' r='2.6' fill='%23fff'/%3E%3Cpath d='M8 10l5 5h12M2 18h22M13 15l-6 1'/%3E%3C/svg%3E")}
+#acts [data-i=pase]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 10h14M18 4l6 6-6 6'/%3E%3Ccircle cx='4.5' cy='10' r='2.6' fill='%23fff'/%3E%3C/svg%3E")}
+#acts [data-i=quite]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 1v9l-6 4v3h12v-4l-2-3V1'/%3E%3Ccircle cx='22' cy='14' r='3.4' fill='%23fff'/%3E%3C/svg%3E")}
+#acts [data-i=remate]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='20' cy='10' r='4.4' fill='none'/%3E%3Cpath d='M2 5h9M1 10h10M2 15h9'/%3E%3C/svg%3E")}
 /* Encendido sin transición de entrada: se ve en el cuadro siguiente al toque. La salida sí es suave. */
 #acts button.on{transform:scale(.9);box-shadow:0 0 0 5px #ffffffd9;filter:brightness(1.3);transition:none}#acts #shot.on{transform:scale(1.02)}
-#pad.on{border-color:#fff;background:#0f4257c4}
-#acts #shot{background:var(--gold);color:var(--deep);border-color:#fff;transform:scale(1.12);transform-origin:100% 100%}
-#acts #pass{background:#067567}#acts #long{background:#205f9c}#acts #slide{background:#c8422f}#acts #swap{background:#33475a}
+#pad.on{border-color:#fff}
+#acts #shot{background:#ffcb40f2;color:var(--deep);border-color:#fff;transform:scale(1.1);transform-origin:100% 100%}#acts #shot::before{filter:brightness(0)}
+#acts #pass{background:#067567e0}#acts #long{background:#205f9ce0}#acts #slide{background:#c03d2be0}
+/* A quién le habla cada botón: amarillo sos vos (tu anillo), celeste es un compañero (su anillo). Correr es redondo y tuyo; las órdenes a otro van en cuadrado. */
+#acts #run{border-color:var(--vos);color:var(--vos)}#acts #run::before{filter:sepia(1) saturate(9) hue-rotate(5deg)}
+#acts .otro{border-radius:16px!important;border-color:var(--tuyo)!important;background:#0b4a58e0!important}
 #acts button.wait{opacity:.5}
+/* Lo que ahora no se puede hacer no se promete: queda la sombra del botón, sin nombre. */
+#acts button.nada{opacity:.34;color:transparent!important;border-color:#fff6}#acts button.nada::before{filter:none;transform:translateY(7px)}
 .watch #pad,.watch #acts,.lab #swap,.lab #pass,.lab #long,.lab #slide{display:none!important}
-@media(orientation:landscape){.touch #bar,.touch #banner{left:calc(var(--sl) + var(--pad) + 14px);right:calc(var(--sr) + var(--k)*3 + 32px);transform:none;width:auto}.touch #banner{height:60px;transform:translateY(10px)}.touch #banner.show{transform:none}.touch .card{gap:6px;padding:4px 7px 4px 4px}.touch .card.rival{padding:4px 4px 4px 7px}.touch .card canvas{width:36px;height:44px;object-fit:cover}.touch .card p{gap:4px;letter-spacing:-.025em;margin-bottom:6px}.touch #map{width:116px;height:60px}}
-@media(orientation:landscape) and (max-width:780px){.touch .card canvas{display:none}.touch .card{padding:4px 8px;height:48px;border-radius:11px}.touch .card p{font-size:12.5px;gap:3px;letter-spacing:-.03em}.touch #banner{height:54px;gap:2px;padding:2px 8px}.touch #banner b{font-size:18px}.touch #banner span{font-size:12px}.touch .card{padding:4px 6px}.touch .card p b{padding:1px 4px}.touch #map{width:84px;height:44px}.touch #bar{gap:6px}}
+@media(orientation:landscape){.touch #bar{left:calc(var(--sl) + var(--pad) + 12px);right:calc(var(--sr) + var(--k)*3 + 30px);transform:none;justify-content:center}.card{flex:0 1 158px;width:auto}#banner,#banner.vivo,#banner:not(.vivo){top:var(--st);left:calc(var(--sl) + 232px);right:calc(var(--sr) + 162px);height:52px}}
 @media(orientation:portrait){
- :root{--k:clamp(52px,16.4vw,68px);--pad:clamp(112px,32vw,140px)}
- #view{height:58dvh}
- #bar{bottom:auto;top:calc(58dvh + 8px);left:10px;right:10px;width:auto;transform:none;align-items:center}
- .touch #pad{bottom:calc(var(--sb) + 26px);left:18px}.touch #acts{bottom:calc(var(--sb) + 22px);right:14px;gap:8px}
- #bar{flex-wrap:wrap}.card{flex:1 1 40%;max-width:none;height:52px}.card p{font-size:15px}#map{order:3;width:154px;height:80px}#banner{bottom:auto;top:calc(58dvh + 64px);height:86px;width:calc(100vw - 20px)}#shootout{right:auto;left:var(--sl);top:calc(var(--st) + 66px)}
- #keys{top:auto;bottom:20px;left:20px;right:20px;max-width:none;text-align:center}
+ :root{--k:clamp(52px,15.2vw,66px);--pad:clamp(108px,31vw,136px)}
+ /* La cancha ocupa toda la pantalla; la cámara sabe dónde están los controles y mantiene la jugada por arriba. */
+ .touch #pad{bottom:calc(var(--sb) + 26px);left:14px}.touch #acts{bottom:calc(var(--sb) + 26px);right:12px;gap:7px}
+ .touch #bar{left:14px;right:12px;transform:none;justify-content:space-between}.touch .card{width:auto;flex:0 1 164px}
+ #shootout{right:auto;left:var(--sl);top:calc(var(--st) + 60px)}
+ #keys{top:auto;bottom:40px;left:20px;right:20px;max-width:none;text-align:center}
 }
-@media(orientation:portrait) and (max-height:800px){#view{height:54dvh}#bar{top:calc(54dvh + 6px)}#banner{top:calc(54dvh + 60px);height:70px}#map{width:115px;height:60px}}
-/* Teléfono chico con la barra de Safari: no hay lugar para el mapa y el cartel tapa las tarjetas. */
-@media(orientation:portrait) and (max-height:640px){#map{display:none}#banner{top:calc(54dvh + 2px);height:62px}}
 #sheet{position:absolute;inset:0;background:#041a2dcc;display:grid;place-items:center;overflow:auto;z-index:20;padding:var(--st) var(--sr) var(--sb) var(--sl)}
 #sheet,#sheet *{touch-action:manipulation}
 #sheet .box{width:min(620px,100%);background:#0f3547;border-radius:20px;padding:clamp(12px,3vmin,24px);margin:auto}
@@ -86,6 +110,8 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 .pausado #pad,.pausado #acts,.pausado #bar,.pausado #pause,.pausado #banner,.pausado #repeat{visibility:hidden}
 /* Acostado, la escena se vuelve a encuadrar en el espacio libre. Parado no hace falta: queda a la vista el 76 %. No baja de la proporción que admite el dibujo. */
 @media(orientation:landscape){.pausado #view{width:max(100% - min(46vw,392px) - env(safe-area-inset-right),126vh)}}
+/* Parado, la imagen sube un poco: el panel tapa la mitad de abajo y la jugada queda arriba, a la vista. */
+@media(orientation:portrait){.pausado #view{transform:translateY(-15dvh)}}
 #sheet.pausa{background:none;padding:0;overflow:hidden;display:block}
 #sheet.pausa .box{position:absolute;margin:0;display:flex;flex-direction:column;gap:8px;overflow:hidden;box-shadow:0 0 24px #0009;left:0;right:0;bottom:0;width:auto;height:min(56dvh,540px);border-radius:20px 20px 0 0;padding:12px 12px 0}
 #sheet.pausa #tools{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
@@ -101,6 +127,7 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 .fila{display:grid;grid-template-columns:78px 1fr;gap:4px 8px;align-items:center;margin-bottom:8px}.fila>span{font-size:14px;color:#a9d6dc}
 .fila .seg{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:4px;background:#0a2a3a;border-radius:13px;padding:3px}
 .fila.ancha .seg{grid-column:1/-1;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:auto}.fila small{grid-column:1/-1}
+.fila.ancha[data-k=style] .seg{grid-template-columns:repeat(3,1fr);grid-auto-flow:row}
 #sheet .fila button{min-width:0;min-height:44px;padding:2px;font-size:13px;line-height:1.1;background:none;border-radius:10px;color:#fff}
 #sheet .fila.ancha button{font-size:12.5px;letter-spacing:-.02em}
 #sheet .fila button[aria-pressed=true]{background:var(--gold);color:var(--deep)}#sheet .fila button:active{background:#2a6f86}
@@ -130,4 +157,3 @@ select{background:#1b566a;color:#fff;border:0;border-radius:12px;padding:11px;fo
 @media(prefers-reduced-motion:reduce){#banner,#acts button{transition:none}#score.late{animation:none}}
 @keyframes sacude{25%{transform:translateX(-4px)}60%{transform:translateX(4px)}}#acts button.no{animation:sacude .16s 2}
 .pane .ayuda{font-size:14px;line-height:1.4;color:#d9eef0;margin:12px 0 0}
-@media(max-width:400px) and (orientation:portrait){#acts #slide,#acts #swap{font-size:13px;letter-spacing:-.03em;padding:0}}

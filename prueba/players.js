@@ -77,6 +77,7 @@ function drawPlayer(a,dt=1/60){
  else if(a.active){hx=p.d;hy=p.dy;vel=step&&!slide?p.v||0:0;running=vel>0;phase=p.phase||0;hit=Math.max(0,kick>0&&!b.held?TIMES.kick-clock+(squad?units[selected].shot:-9):0);wind=charge>=0?.35+.65*charge:0}
  else{hx=u.hx??u.d;hy=u.hy??0;running=!!u.running&&!resbala;vel=running?u.vel||0:0;phase=u.phase||0;hit=Math.max(0,TIMES.kick-clock+(u.shot??-9));if(resbala&&(u.sx||u.sy)){hx=u.sx;hy=u.sy}}
  if(hit>TIMES.kick)hit=0
+ if(hit>(l.pega||0))l.pase=!strike;l.pega=hit // con qué se pegó: el toque corto no tiene la misma pierna que el remate
  // Tras el gol el motor congela a todos con la marca de correr puesta: si no avanza, no corre en el lugar.
  if(!a.goal){l.fijo=l.x===u.x&&l.y===u.y?l.fijo+dt:0;l.x=u.x;l.y=u.y;if(wait>0&&l.fijo>.05)running=false,vel=0}
  // Al volar, el cuerpo se tira en diagonal hacia adelante: de costado a la cámara se entiende; derecho hacia el fondo, no.
@@ -104,8 +105,11 @@ function drawPlayer(a,dt=1/60){
  if(lat&&l.dk!==undefined)rumbo=l.dk-l.a
  const pattern=a.goal?3:a.red?foe.pattern:game?.pattern||0,crest=a.red?foe.crest:game?.crest||0,cap=!a.red&&!a.goal&&!!who&&who.number===game?.captain
  const ready=a.goal&&!kg.dive&&started&&!l.pk,throwing=restart?.type==='Lateral'&&restart.id===a.id&&restart.phase!=='afuera'
- const o={id,number,kit,ang:l.a,view:l.v,phase,pace:l.pace,run:l.run,hit,wind,low:l.low,getup:up?ease(1-l.sube):0,cap,keeper:!!a.goal,pattern,crest,ready,throwing,
+ const o={id,number,kit,ang:l.a,view:l.v,phase,pace:l.pace,run:l.run,hit,wind,low:l.low,getup:up?ease(1-l.sube):0,cap,keeper:!!a.goal,pattern,crest,ready,throwing,bola:l.bola=mix(l.bola||0,a.active&&b.held&&running?1:0,Math.min(1,dt*9)),pase:l.pase?1:0,
   botin:!a.red&&!a.goal&&squad?PUESTO.boots:null,dive:kg?.dive?kg.extend:0,diveSide:ladoV,high:!!kg?.high&&kg.t<DIVE.air,piso,fuga,ciclo,rumbo,lat,giro:l.giro,pose:l.pose,pk:l.pk,pt:l.pose==='caida'||l.pose==='levanta'?av:l.pt}
+ // Para los estilos que lo dibujan: lleva la pelota al pie, y si lo que está haciendo es un pase y no un remate.
+ const lleva=a.goal||wait>0||!running?0:a.active?+!!b.held:+(owner===id&&!!enemy===!!a.red);l.cd=mix(l.cd||0,lleva,1-Math.exp(-dt*10));o.conduce=l.cd<.03?0:l.cd
+ o.toque=hit>0&&squad&&Math.abs((units[id]?.coolPass??-9)-(units[id]?.shot??9)-1.15)<.07
  // Al apoyarse en la lámina: lo que no admite espera se dibuja entero; el resto se turna.
  o.vivo=!!(a.active&&(running||l.pace)||hit||wind||l.low||o.dive||throwing||u.smother||ENTERAS.includes(l.pose))
  // Los que están lejos de la jugada renuevan la lámina cuadro por medio, pase lo que pase con la zancada.

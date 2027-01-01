@@ -50,7 +50,8 @@ body.lobby>main{display:none!important}
 @media(max-width:399px){#hub .row button{font-size:12px;padding:7px}#hub .row{gap:6px}}
 #hub input,#hub select{user-select:text;-webkit-user-select:text;font-size:16px}
 #hub .wrap{padding-bottom:max(24px,env(safe-area-inset-bottom))}
-#hub .go{box-shadow:0 4px 0 #b46a16}
+#hub .go{box-shadow:none;border-radius:0;clip-path:var(--dp-corte);font-weight:700}
+#hub h2,#hub h3{font:400 clamp(32px,6vw,56px)/1 var(--dp-pano);letter-spacing:0}#hub h3{font-size:25px}
 #hub .landingBtn{border-radius:14px}
 #hub .sw.chosen{outline:3px solid #ffcc4c;outline-offset:2px}
 @media(orientation:portrait){#hub.landing{background:linear-gradient(0deg,#061927 30%,#061927ba 46%,transparent 66%),url(barrio.jpg) 53% top /auto 62% no-repeat,#061927}}

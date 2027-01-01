@@ -5,15 +5,16 @@ function assignment(u,i,attack,dir){
  const progress=(b.x-1380)*dir
  const lane=b.y-u.homeY, near=Math.abs(lane)<300, ballSide=lane*(u.homeY-780)>0
  const ownThird=progress< -400
+ // Con la cancha larga el equipo va en bloque: cada línea acompaña más a la pelota (Q).
  // En cancha de once los de arriba acompañan más: hay más metros entre líneas.
- const suma=count()>8?110:0;let dx=0,dy=0
+ const suma=count()>8?110:0,Q=Math.min(1,aireado());let dx=0,dy=0
  if(!started)return [u.homeX,u.homeY]
  if(attack){
   if(back){
-   dx=clamp(progress*.28+45,-160,315)+(wing&&near?145:0)
+   dx=clamp(progress*(.28+.2*Q)+45,-160-100*Q,315+260*Q)+(wing&&near?145:0)
    dy=clamp(lane*.12,-85,85)
   }else if(forward){
-   dx=clamp(progress*.69+340+suma+(near?85:-55),-120,1050)
+   dx=clamp(progress*(.69+.08*Q)+340-120*Q+suma+(near?85:-55),-120,1050)
    dy=near?clamp(-lane*.46,-125,125):clamp(lane*.22,-156,156)
   }else if(wing){
    dx=clamp(progress*.58+suma+(near?395:190),-200,1110)
@@ -23,15 +24,16 @@ function assignment(u,i,attack,dir){
    dy=clamp(lane*.32,-155,155)
   }
  }else if(back){
-  dx=clamp(progress*.23+(ownThird?-56:65),-200,250)
+  dx=clamp(progress*(.23+.2*Q)+(ownThird?-56:65),-200-80*Q,250+230*Q)
   dy=clamp(lane*(near?.48:.19),-155,155)
   if(!wing&&ownThird)dy+=Math.sign(780-u.homeY)*42
  }else if(forward){
-  dx=count()===4?clamp(progress*.5-120,-430,300):clamp(progress*.19+(near?-75:96),-245,370)
+  // En la cancha larga el de arriba no baja a defender: es la salida para la contra.
+  dx=count()===4?clamp(progress*.5-120,-430,300):clamp(progress*(.19+.06*Q)+(near?-75:96)+70*Q,-245,370+90*Q)
   dy=clamp(lane*.14,-96,96)
  }else{
   // Con cuatro de campo no alcanza con un solo defensor: los del medio vuelven a la par de la jugada.
-  dx=count()===4?clamp(progress*.75-190,-560,330):clamp(progress*.4-(near?165:65),-510,395)
+  dx=count()===4?clamp(progress*.75-190,-560,330):clamp(progress*(.4+.17*Q)-(near?165:65),-510-90*Q,395+100*Q)
   dy=clamp(lane*(near?.54:.22),-185,185)
  }
  // Sobre el final el rival que pierde se adelanta entero y el que gana se junta atrás.
@@ -63,22 +65,22 @@ function findSpace(u,x,y,dir,attack){
 // piso: segundos en el suelo si falla · piensa: cada cuánto decide con la pelota · ruido: cuánto se equivoca al elegir · tiro: error del remate, en arcos
 // salta: esquiva la barrida que ve venir · pique: cuánto acompaña a los que atacan
 const MENTE=[
- {reac:.50,quite:6.0,barre:.10,mide:.46,piso:.90,piensa:1.20,ruido:.80,tiro:.72,salta:.06,pique:.45,corta:.45},
- {reac:.38,quite:4.5,barre:.16,mide:.38,piso:.80,piensa:.90,ruido:.60,tiro:.60,salta:.12,pique:.60,corta:.60},
- {reac:.26,quite:2.6,barre:.28,mide:.26,piso:.64,piensa:.52,ruido:.30,tiro:.27,salta:.22,pique:.75,corta:.75},
- {reac:.20,quite:1.9,barre:.32,mide:.19,piso:.56,piensa:.42,ruido:.20,tiro:.195,salta:.32,pique:.88,corta:.88},
- {reac:.15,quite:1.4,barre:.36,mide:.13,piso:.50,piensa:.34,ruido:.12,tiro:.16,salta:.42,pique:1,corta:1}]
+ {reac:.42,quite:5.4,barre:.10,mide:.50,piso:.95,piensa:1.1,ruido:.80,tiro:.9,salta:.06,pique:.45,corta:.45},
+ {reac:.36,quite:4.6,barre:.14,mide:.42,piso:.85,piensa:1,ruido:.70,tiro:1.55,salta:.12,pique:.60,corta:.60},
+ {reac:.24,quite:2.1,barre:.28,mide:.26,piso:.64,piensa:.48,ruido:.30,tiro:.40,salta:.34,pique:.75,corta:.75},
+ {reac:.17,quite:1.6,barre:.32,mide:.19,piso:.56,piensa:.37,ruido:.20,tiro:.28,salta:.32,pique:.88,corta:.88},
+ {reac:.13,quite:1.2,barre:.36,mide:.13,piso:.50,piensa:.28,ruido:.12,tiro:.24,salta:.42,pique:1,corta:1}]
 // Un paso más allá de Experto: solo se usa en las últimas rondas de la copa más difícil.
-const CUMBRE={reac:.12,quite:1.1,barre:.38,mide:.10,piso:.46,piensa:.29,ruido:.08,tiro:.13,salta:.48,pique:1,corta:1}
+const CUMBRE={reac:.11,quite:1,barre:.38,mide:.10,piso:.46,piensa:.22,ruido:.08,tiro:.15,salta:.48,pique:1,corta:1}
 // Escalón fino: sharp, de 0 a 1, acerca cada decisión a la dificultad siguiente. Lo fija el torneo por ronda. La velocidad no se toca.
 let sharp=0,menteEn='',menteDe=MENTE[2]
 const astuto=()=>clamp(match?.sharp??sharp,0,1)
 // Para las tablas sueltas de cinco números. En Experto sigue la misma pendiente, a la mitad.
 const segun=L=>L[skill]+(skill<4?L[skill+1]-L[skill]:(L[4]-L[3])*.5)*astuto()
-// Los compañeros del usuario piensan como un Normal: subir la dificultad mejora al rival, no a los propios.
-// En los dos niveles para aprender te cubren más: defienden como los de Difícil.
+// Los compañeros del usuario piensan siempre igual, un escalón arriba de Normal: con el juego más rápido, el que mira la pantalla llega con más atraso y ellos lo cubren.
+// Subir la dificultad mejora al rival, no a los propios.
 function mente(red){
- if(!red)return MENTE[skill<2?3:2]
+ if(!red)return MENTE[skill<2?4:3]
  const s=astuto(),k=skill+'/'+s;if(k===menteEn)return menteDe
  const a=MENTE[skill],z=MENTE[skill+1]||CUMBRE;menteEn=k
  return menteDe=s?Object.fromEntries(Object.keys(a).map(q=>[q,a[q]+(z[q]-a[q])*s])):a

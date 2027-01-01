@@ -143,7 +143,7 @@ function nextPenalty(){
  const dir=red?-1:1,spot=(red?180:2580)-dir*penSpot()
  units.forEach((u,i)=>{const k=i%count();Object.assign(u,{x:1380-dir*(u.red===red?40:-60),y:620+k*(320/count())+(u.red===red?0:20),running:false,vel:0,hx:dir,hy:0})})
  selected=red?P.order[0][0]:P.kicker
- const u=units[P.kicker];u.x=spot-dir*58;u.y=780+18
+ const u=units[P.kicker];u.x=spot-dir*58*talle();u.y=780+18*talle()
  Object.assign(p,{x:units[selected].x,y:units[selected].y,d:dir,dy:0,phase:0})
  Object.assign(b,{x:spot,y:780,u:0,v:0,held:false});enemy=false;air=0;strike=null;kick=0
  gloves[+!red].x=red?186:2574;keepers=[780,780];lens.ready=false;clear('penal')
@@ -160,18 +160,18 @@ function penaltyAbort(){if(match?.pens&&match.phase==='penales')charge=-1}
 function keeperLeap(){
  const P=match.pens,s=steer();P.dived=true
  const dirY=Math.abs(s.y)>.2?Math.sign(s.y):0
- if(dirY)startDive(gloves[0],dirY,true,205)
+ if(dirY)startDive(gloves[0],dirY,true,290)
 }
 function shootPenalty(){
  const P=match.pens,red=P.red,k=gloves[+!red]
  P.stage='vuelo';P.t=0;units[P.kicker].shot=clock
- launch(P.power,780+P.aim*mouth(),P.power>.55,red,P.kicker,red?.62:.72,elevar(P.power))
+ launch(P.power,780+P.aim*mouth(),P.power>.55,red,P.kicker,red?.36:.42,elevar(P.power))
  lastShot=null
  if(!red){
   // El arquero rival lee el cuerpo: elige lado antes del contacto y puede equivocarse.
   const real=Math.abs(P.aim)<.24?0:Math.sign(P.aim),read=rand()<.36+skill*.07
   const go=read?real:[-1,0,1][Math.floor(rand()*3)]
-  if(go)startDive(k,go,P.power>.55,128+skill*9)
+  if(go)startDive(k,go,P.power>.55,190+skill*13)
  }
 }
 function penaltyTick(dt){
@@ -194,7 +194,7 @@ function penaltyTick(dt){
  }else if(P.stage==='carrera'){
   const u=units[P.kicker],goalX=b.x+22;u.running=true
   u.x+=clamp(goalX-u.x,-95*dt,95*dt);u.phase+=stride(95*dt,300);u.hx=-.86;u.hy=.5*P.cue
-  if(autopilot&&!P.dived&&P.t>.4){P.dived=true;const go=Math.floor(rand()*3)-1;if(go)startDive(gloves[0],go,true,190)}
+  if(autopilot&&!P.dived&&P.t>.4){P.dived=true;const go=Math.floor(rand()*3)-1;if(go)startDive(gloves[0],go,true,270)}
   if(P.t>.62){u.running=false;shootPenalty()}
  }else if(P.stage==='vuelo'){
   if(!P.dived&&red&&Math.abs(s.y)>.5&&P.t>.06)keeperLeap()

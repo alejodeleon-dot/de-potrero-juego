@@ -57,7 +57,7 @@ const Input={
  stick(x,y,boost){
   jx=x;jy=y;keys.padBoost=!!boost
   const k=this.controls.pad
-  if(k){k.el.firstElementChild.style.transform=x||y?'translate('+(x*56).toFixed(1)+'%,'+(y*56).toFixed(1)+'%)':'';k.el.classList.toggle('boost',!!boost)}
+  if(k){k.el.firstElementChild.style.transform=x||y?'translate3d('+(x*56).toFixed(1)+'%,'+(y*56).toFixed(1)+'%,0)':'';k.el.classList.toggle('boost',!!boost)}
  },
  up(e,abort=false){if(this.owners.has(e.pointerId))this.release(e.pointerId,abort)},
  release(id,abort){

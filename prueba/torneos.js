@@ -213,12 +213,18 @@ const cartelito=(verbo,texto,cl='')=>'<button type="button" data-copa="'+verbo+'
 const limpio=s=>String(s).replace(/[&<>"']/g,''),nombreDe=id=>id===YO?limpio(C.name):foeById(id).name,siglaDe=id=>id===YO?limpio(C.abbr):foeById(id).abbr
 const estrella='<svg class="astro" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1L12.7 7.200L19.5 7.900L14.4 12.400L15.9 19L10 15.500L4.1 19L5.6 12.400L.5 7.900L7.3 7.200Z"/></svg>'
 const escudo=id=>id===YO?'<span class="mi">'+(C.trophies?.nacional?.g?estrella:'')+badge(C.crest,palettes[C.colors[0]])+'</span>':escudoDe(foeById(id))
-const miles=n=>String(n).replace(/\B(?=(\d{3})+$)/g,'.'),paga=p=>'<b>'+miles(p.monedas)+'</b> monedas · <b>+'+p.rep+'</b> de fama'
-function pintar(html,copa,cl,atras){
+const miles=n=>String(n).replace(/\B(?=(\d{3})+$)/g,'.'),paga=p=>'<b>'+miles(p.monedas)+'</b> monedas'+(p.rep?' · <b>+'+p.rep+'</b> de fama':'')
+// Cabecera como la de la oficina: volver a la izquierda, dónde estás, y a la derecha lo que se consulta. La usa también la previa del amistoso.
+function cabecera(titulo,derecha='',atras='',club=C){
+ const bar=hub.querySelector?.('.bar'),b=bar?.querySelector('button');if(!b)return
+ if(atras){delete b.dataset.do;b.dataset.copa=atras}b.className='vuelve';b.setAttribute('aria-label','Volver');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="4.200" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+ const k=palettes[club.colors[0]];bar.style.setProperty('--k1',k[0]);bar.style.setProperty('--k2',k[1]);bar.querySelector('div').innerHTML=titulo?'<h2>'+titulo+'</h2>':'';bar.insertAdjacentHTML('beforeend',derecha)
+}
+function pintar(html,copa,cl,atras,titulo='',derecha=''){
  (A.pagina||page)('<div class="copas '+cl+'">'+html+'</div>',A.volver||'home');hub.className='copa muro-'+copa+' v-'+cl
  toque=performance.now()
  if(!hub.addEventListener)return // sin navegador (pruebas de lógica) alcanza con armar la página
- if(atras){const b=hub.querySelector('.bar button');if(b){delete b.dataset.do;b.dataset.copa=atras}}
+ cabecera(titulo,derecha,atras)
  if(!escucha){escucha=true;hub.addEventListener('click',tocar)}
 }
 const guardar=()=>A.guardar?A.guardar():persist()
@@ -233,9 +239,9 @@ let ultimo='',toque=0 // toque: cuándo cambió la pantalla. Un doble toque nunc
 function tocar(ev){
  const el=ev.target.closest('[data-copa]');if(!el){if(hub.querySelector('.goteo'))hub.querySelector('.goteo').classList.remove('goteo');return}
  const [v,x]=el.dataset.copa.split(':')
- if(v==='ronda'){irARonda(+x,true);return}
  if(performance.now()-toque<(v==='chau'?700:350))return
  if(v==='dejar'){preguntar();return}
+ if(v==='info'){informar(x);return}
  if(v==='sigo'){hub.querySelector('.pregunta')?.remove();toque=performance.now();return}
  if(v==='empezar'){if(empezar(C,x)){guardar();ultimo='sorteo'}pantalla(C,A,'cuadro')}
  else if(v==='jugar'){const p=proximo(C);if(p)A.jugar?.(p)}
@@ -247,61 +253,63 @@ function tocar(ev){
 
 // Dejar la copa se pregunta aparte, lejos del botón que la abre.
 function preguntar(){
- if(hub.querySelector('.pregunta'))return
+ hub.querySelector('.pregunta')?.remove()
  toque=performance.now();hub.querySelector('.copas').insertAdjacentHTML('beforeend','<div class="pregunta" role="alertdialog" aria-label="Dejar la copa"><p><b>¿Dejar la '+copaDe(C.cup.id).name+'?</b>Se borra el cuadro: la próxima arrancás de octavos.</p>'+cartelito('sigo','Seguir jugando','go')+cartelito('chau','Sí, dejarla','suave')+'</div>')
 }
+// Premios y requisitos, para consultar: no compiten con la próxima acción.
+function informar(id){
+ const e=estado(C),c=e.copas.find(x=>x.id===id),viva=e.enCurso&&e.cup.id;hub.querySelector('.pregunta')?.remove();toque=performance.now()
+ hub.querySelector('.copas').insertAdjacentHTML('beforeend','<div class="pregunta premios" role="dialog" aria-label="Premios y reglas de la '+c.name+'"><header>'+trofeo(c.id)+'<div><h3>'+c.trophy+'</h3><p>'+c.name+'. '+c.frase+'.</p></div></header>'
+  +'<table><tr><th>Si ganás</th><td>Monedas</td><td>Fama</td></tr>'+RONDAS.map((r,k)=>{const p=pagoDe(c,k,true,c);return '<tr'+(c.jugando&&k===e.ronda?' class="ahora"':'')+'><th>'+r.n+'</th><td><b>'+miles(p.monedas)+'</b></td><td><b>+'+p.rep+'</b></td></tr>'}).join('')+'</table>'
+  +'<p>El campeón se lleva '+(c.g?'otra vez '+c.trophy:'<b>'+c.unique.name.toLowerCase()+'</b>, que no se vende')+'. Empate: '+(c.extra?'penales, y en la final, alargue antes':'penales')+'. Se juega '+DONDE(c)+', '+c.minutes+' minutos.</p>'
+  +(c.abierta?'':'<p class="cierre">Se abre cuando ganás la '+c.falta.name+'.</p>')
+  +'<div class="dos">'+(c.jugando?cartelito('dejar','Dejar la copa','suave dejar')+cartelito('sigo','Listo','go'):c.abierta&&!viva?cartelito('sigo','Cerrar','suave')+cartelito('empezar:'+c.id,'Anotarme','go'):cartelito('sigo','Listo','go'))+'</div></div>')
+}
+const DONDE=c=>'en '+c.sede.toLowerCase()+', '+c.format+' contra '+c.format
 const VISTAS={
  lista(e){
-  const viva=e.enCurso&&e.cup.id
-  pintar('<h2 class="tiza">Copas</h2><p class="bajada">Dieciséis equipos. Uno se la lleva. Empate, penales.</p><div class="pared">'+e.copas.map(c=>{
-   const boton=c.jugando?cartelito('cuadro','Seguir: '+RONDAS[e.ronda].n.toLowerCase(),'go'):!c.abierta?'<p class="candado">Ganá la '+c.falta.name+' y te abren la puerta</p>':viva?'<p class="candado">Primero terminá la '+copaDe(viva).name+'</p>':cartelito('empezar:'+c.id,c.g?'Defender el título':c.j?'Otra vez':'Anotarme','go')
-   const logro=c.g?'<span class="sello">Campeón'+(c.g>1?' ×'+c.g:'')+'</span>':c.j&&!c.jugando?'<span class="marca">Llegaste a '+(c.m?RONDAS[Math.min(3,c.m)].n.toLowerCase():'octavos')+'</span>':''
-   return '<article class="afiche a-'+c.id+(c.abierta?'':' cerrada')+'"><div class="cinta"></div>'+trofeo(c.id)+'<div class="letra"><small>'+c.nivel+' · '+c.format+' contra '+c.format+'</small><h3>'+c.name.replace(/ (?=\S+$)/,' <br>')+'</h3><p class="frase">'+c.frase+'</p><p class="datos">'+c.sede+' · '+miles(c.gente)+' personas</p><p class="premio">'+(c.g?'Ganarla otra vez paga ':'En juego: '+c.trophy+', <b>'+c.unique.name.toLowerCase()+'</b> y ')+miles([0,1,2,3].reduce((n,k)=>n+pagoDe(c,k,true,c).monedas,0))+' monedas'+'</p>'+logro+boton+'</div></article>'}).join('')+'</div>','lista','lista')
+  const viva=e.enCurso&&e.cup.id,hoy=e.copas.find(c=>c.jugando)||e.copas.find(c=>c.abierta&&!c.g)||e.copas.filter(c=>c.abierta).at(-1)
+  const estadoDe=c=>c.jugando?'La estás jugando':!c.abierta?'Se abre ganando la '+c.falta.name:c.g?'Campeón'+(c.g>1?' '+c.g+' veces':''):c.j?'Llegaste a '+(c.m?RONDAS[Math.min(3,c.m)].n.toLowerCase():'octavos'):'Abierta'
+  pintar('<section class="hoy a-'+hoy.id+'">'+trofeo(hoy.id)+'<div class="letra"><p class="frase">'+(hoy.jugando?'Estás en '+RONDAS[e.ronda].n.toLowerCase():hoy.frase)+'</p><h3>'+hoy.name.replace(/ (?=\S+$)/,' <br>')+'</h3><p class="datos">'+hoy.sede+'<br>'+hoy.format+' contra '+hoy.format+' · '+hoy.nivel.toLowerCase()+'</p>'+(hoy.g||hoy.j&&!hoy.jugando?'<p class="marca">'+estadoDe(hoy)+'</p>':'')+'</div>'
+   +'<div class="dos">'+cartelito('info:'+hoy.id,'Premios','suave')+(hoy.jugando?cartelito('cuadro','Seguir: '+RONDAS[e.ronda].n.toLowerCase(),'go'):cartelito('empezar:'+hoy.id,hoy.g?'Defender el título':hoy.j?'Jugarla otra vez':'Anotarme','go'))+'</div></section>'
+   +'<div class="otras">'+e.copas.filter(c=>c!==hoy).map(c=>'<button type="button" data-copa="info:'+c.id+'" class="otra a-'+c.id+(c.abierta?'':' cerrada')+(c.g?' ganada':'')+'">'+trofeo(c.id)+'<span><b>'+c.name+'</b><small>'+estadoDe(c)+'</small></span><i aria-hidden="true">'+(c.abierta?'›':'<svg viewBox="0 0 20 20"><path d="M6 9V6.500a4 4 0 0 1 8 0V9" fill="none" stroke="currentColor" stroke-width="2.600"/><path d="M3.500 9h13v9h-13z" fill="currentColor"/></svg>')+'</i></button>').join('')+'</div>',hoy.id,'lista','','Copas')
  },
  cuadro(e){
   const cup=e.cup,c=copaDe(cup.id),nuevo=ultimo==='sorteo';ultimo=''
-  const p=e.enCurso?proximo(C):null,ver=e.enCurso?e.ronda:3
-  const linea=(id,q,yo)=>{
-   if(!id)return '<p class="nadie"><span>?</span></p>'
-   const i=q.a===id?0:1,x=q.x,cl=(id===YO?'yo ':'')+(x?(q.gana===id?'gana':'pierde')+(x.length===4?' pen':''):'')
-   return '<p class="'+cl+'">'+escudo(id)+'<b class="nom">'+nombreDe(id)+'</b><b class="sig">'+siglaDe(id)+'</b>'+(x?'<i>'+x[i]+(x.length===4?'<small>('+x[2+i]+')</small>':'')+'</i>':'')+'</p>'}
-  const celda=(q,k,i)=>{
-   const mitad=4>>k,izq=i<mitad,m=q.a===YO||q.b===YO,vacio=!q.a&&!q.b,camino=m||k&&e.R[k-1].slice(i*2,i*2+2).some(z=>z.a===YO||z.b===YO)&&e.cayo<0&&k===e.ronda
-   const pos='--pc:'+(k+1)+';--pr:'+(i*(2<<k)+1)+';--ps:'+(2<<k)+';'+(k<3?'--lc:'+(izq?k+1:7-k)+';--lr:'+((izq?i:i-mitad)*(2<<k)+1)+';--ls:'+(2<<k):'--lc:4;--lr:1;--ls:8')+';--g:'+(((i*37+k*53)%5-2)*.35)+'deg;--d:'+((i*7+k*3)%8*90)+'ms'
-   return '<div class="cruce r'+k+(k<3?izq?' izq':' der':'')+(m?' mio':'')+(vacio?' hueco':'')+(camino?' camino':'')+'" style="'+pos+'">'+(k?'<svg class="llave" viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 .500L5.2 0L4.8 50L5.1 100L0 99.500M5 50L10 49.7"/></svg>':'')+(k===3?trofeo(c.id,'altar'):'')+'<div class="papel">'+linea(q.a,q)+linea(q.b,q)+'</div></div>'}
-  const pie=p?cartelito('previa','Jugar '+(p.ronda<3?RONDAS[p.ronda].n.toLowerCase():'la final')+' contra '+p.rival.name,'go'):cartelito('lista','Ver las copas','go')
-  pintar('<div class="techo"><h2 class="tiza">'+c.name+'</h2>'+(p?cartelito('dejar','Dejar','dejar'):'')+'<nav class="rondas">'+RONDAS.map((r,k)=>'<button type="button" data-copa="ronda:'+k+'" aria-pressed="'+(k===ver)+'">'+r.n+'</button>').join('')+'</nav></div><div class="llaves'+(nuevo?' sorteo':'')+'" tabindex="0" aria-label="Cuadro de la copa"><div class="grilla">'+e.R.flatMap((L,k)=>L.map((q,i)=>celda(q,k,i))).join('')+'</div></div><div class="pie">'+pie+'</div>',c.id,'cuadro','lista')
-  irARonda(ver,false)
+  const p=e.enCurso?proximo(C):null,campeon=e.gana
+  const cartel=p?'<section class="toca"><p class="donde">'+(p.clasico?'El clásico, ':p.revancha?'La revancha, ':'')+p.rondaNombre.toLowerCase().replace(/^la /,'')+'<span>'+p.sede+' · '+p.format+' contra '+p.format+'</span></p><div class="contra"><div>'+escudo(YO)+'<b>'+limpio(C.name)+'</b></div><em>vs</em><div>'+escudoDe(p.rival)+'<b>'+p.rival.name+'</b></div></div></section>'
+   :'<section class="toca fin"><p class="donde">'+(campeon===YO?'Es tuya':'Terminada')+'</p><div class="contra uno"><div>'+(campeon?escudo(campeon):'')+'<b>'+(campeon?nombreDe(campeon):'')+'</b></div></div></section>'
+  const pie=p?cartelito('previa',p.ronda<3?'Jugar '+RONDAS[p.ronda].n.toLowerCase().replace('semi','la semi'):'Jugar la final','go'):cartelito('lista','Ver las copas','go')
+  pintar(cartel+llave(e,c,nuevo)+'<div class="pie">'+pie+'</div>',c.id,'cuadro','lista',c.name,cartelito('info:'+c.id,'Premios','consulta'))
  },
  previa(){
   const p=proximo(C),f=p.rival,c=copaDe(p.copa),kit=kitContra(f,palettes[C.colors[0]],C.patterns[0]),u=f.players[f.fig[0]],l=leer(f.style)
-  pintar('<div class="cartel"><div class="cinta"></div><div class="cinta dos"></div><p class="cabeza2">'+c.name+' · '+(p.minutes)+' minutos</p><h2>'+(p.clasico?'El clásico':p.revancha?'La revancha':['Octavos','Cuartos','Semifinal','La final'][p.ronda])+'</h2>'
-   +'<div class="contra"><div>'+escudo(YO)+'<b>'+limpio(C.name)+'</b></div><em>VS</em><div>'+escudoDe(f)+'<b>'+f.name+'</b></div></div>'
-   +'<p class="lema">'+f.lema+'. <span>'+f.barrio+'</span></p>'
-   +'<div class="ficha"><canvas id="figura" width="300" role="img" aria-label="'+u.name+'"></canvas><p><small>La figura</small><b>'+u.number+' · '+u.name+'</b>'+f.fig[1][0].toUpperCase()+f.fig[1].slice(1)+'.</p></div>'
+  pintar('<div class="cartel"><p class="cabeza2">'+p.sede+' · '+p.format+' contra '+p.format+' · '+p.minutes+' minutos</p><h2>'+(p.clasico?'El clásico':p.revancha?'La revancha':['Octavos','Cuartos','Semifinal','La final'][p.ronda])+'</h2>'
+   +'<div class="contra"><div>'+escudo(YO)+'<b>'+limpio(C.name)+'</b></div><em>vs</em><div>'+escudoDe(f)+'<b>'+f.name+'</b></div></div><p class="lema">'+f.lema+'. <span>'+f.barrio+'</span></p>'
+   +'<div class="ficha"><canvas id="figura" width="300" role="img" aria-label="'+u.name+'"></canvas><p><small>Su figura</small><b>'+u.number+' · '+u.name+'</b>'+f.fig[1][0].toUpperCase()+f.fig[1].slice(1)+'.</p></div>'
    +'<div class="juego"><p><small>Cómo juegan</small>'+l.son+'</p><p><small>Cómo ganarles</small>'+l.clave+'</p></div>'
-   +'<p class="historia'+(p.viene?'':' sola')+'">'+(p.viene?'<b>Viene de '+(p.viene.pens?'dejar afuera por penales a ':'ganarle '+p.viene.goals+' a '+p.viene.away+' a ')+p.viene.a.name+(p.nivel>nivelEn(c,f.id)?' y llega agrandado':'')+'.</b> ':'')+'<span>'+f.historia+'</span></p></div>'
-   +'<div class="pie"><p class="enjuego">'+p.juego+' '+(p.extra?'Empate: alargue y penales.':'Empate: penales.')+'<br>Ganarlo paga '+paga(p.premio)+'.</p>'+cartelito('jugar','Salir a la cancha','go')+'</div>',c.id,'previa','cuadro')
+   +(p.viene?'<p class="historia"><b>Viene de '+(p.viene.pens?'dejar afuera por penales a ':'ganarle '+p.viene.goals+' a '+p.viene.away+' a ')+p.viene.a.name+(p.nivel>nivelEn(c,f.id)?' y llega agrandado':'')+'.</b></p>':'')+'</div>'
+   +'<div class="pie"><p class="enjuego">'+(p.ronda<3?'Si ganás, pasás '+RONDAS[p.ronda].pase+'.':'Si ganás, '+c.trophy+' es tuya.')+(p.extra?' Empate: alargue y penales.':' Empate: penales.')+'</p>'+cartelito('jugar','Salir a la cancha','go')+'</div>',c.id,'previa','cuadro',c.name)
   if(typeof paint==='function'&&$('#figura'))paint($('#figura'),u,kit,f.pattern,false,f.crest)
  },
  resultado(e){
   const n=novedad(C),c=n.copa;if(n.campeon)return consagracion(n);if(n.eliminado)return eliminacion(n)
   const p=proximo(C)
-  pintar('<h2 class="tiza">'+titular(n)+'</h2><div class="cartel chico"><div class="cinta"></div><p class="cabeza2">'+c.name+' · '+n.rondaNombre+'</p>'+marcador(n)+'<p class="lema">'+'Pasaste '+RONDAS[n.ronda].pase+'.<br>'+paga(n.premio)+'.</p></div>'
+  pintar('<h2 class="tiza">'+titular(n)+'</h2><div class="cartel chico"><p class="cabeza2">'+c.name+' · '+n.rondaNombre+'</p>'+marcador(n)+'<p class="lema">'+'Pasaste '+RONDAS[n.ronda].pase+'.<br>'+paga(n.premio)+'.</p></div>'
    +'<h3 class="tiza mientras">Mientras tanto</h3><div class="otros goteo" style="--n:'+n.otros.length+'">'+n.otros.map((q,i)=>{const x=q.x,L=[q.a,q.b].map((id,j)=>'<p class="'+(q.gana===id?'gana':'pierde')+'">'+escudo(id)+'<b class="nom">'+nombreDe(id)+'</b><b class="sig">'+siglaDe(id)+'</b><i>'+x[j]+(x.length===4?'<small>('+x[2+j]+')</small>':'')+'</i></p>');return '<div class="papel'+(q.a===p.rival.id||q.b===p.rival.id?' ojo':'')+'" style="--i:'+i+'">'+L.join('')+'</div>'}).join('')+'</div>'
-   +'<div class="pie"><p class="enjuego sigue" style="--n:'+n.otros.length+'">Ahora te toca <b>'+p.rival.name+'</b>'+(p.clasico?': el clásico.':'. '+p.rival.lema+'.')+'</p>'+cartelito('sigue:cuadro','Ver el cuadro','go')+'</div>',c.id,'ronda','sigue:cuadro')
+   +'<div class="pie"><p class="enjuego sigue" style="--n:'+n.otros.length+'">Ahora te toca <b>'+p.rival.name+'</b>'+(p.clasico?': el clásico.':'. '+p.rival.lema+'.')+'</p>'+cartelito('sigue:cuadro','Ver el cuadro','go')+'</div>',c.id,'ronda','sigue:cuadro',c.name)
    }}
 // Papelitos: solo transformaciones, 30 piezas. Con movimiento reducido quedan quietos en el piso.
 const papelitos=()=>{const r=azar('papel'),K=[...palettes[C.colors[0]],'#ffcb40','#ffffff'];return '<div class="papelitos" aria-hidden="true">'+Array.from({length:30},(_,i)=>'<i style="left:'+(r()*100).toFixed(1)+'%;--c:'+K[i%K.length]+';--t:'+(3.2+r()*3).toFixed(2)+'s;--d:-'+(r()*6).toFixed(2)+'s;--x:'+Math.round(r()*90-45)+'px"></i>').join('')+'</div>'}
 function consagracion(n){
  const c=n.copa,camino=n.R.map((L,k)=>{const q=L[mio(n.R,k)],yo=q.a===YO,o=yo?1:0,x=q.x;return '<li><small>'+RONDAS[k].n+'</small>'+escudo(yo?q.b:q.a)+'<b>'+x[1-o]+' – '+x[o]+(x.length===4?' <small>('+x[3-o]+' – '+x[2+o]+')</small>':'')+'</b></li>'}).join('')
- pintar('<div class="papelitos luz"><div class="rayos"></div></div>'+papelitos()+'<div class="gloria"><div class="podio">'+trofeo(c.id,'grande')+'</div><div class="texto"><p class="cabeza2">'+c.name+'</p><h2>¡Campeones!</h2><p class="club2">'+escudo(YO)+' '+limpio(C.name)+'</p><p class="lema">'+c.trophy+' ya tiene dueño'+(n.pens?', y fue por penales':'')+'.</p><ul class="recorrido">'+camino+'</ul><div class="botin"><p>'+paga(n.premio)+'</p>'+(n.unico?'<p>Te ganaste <b>'+n.unico.name.toLowerCase()+'</b>. '+n.unico.why+'</p>':'<p>Ya la ganaste '+C.trophies[c.id].g+' veces. El barrio perdió la cuenta de los festejos.</p>')+(n.desbloquea?'<p class="abre">Se abre la <b>'+n.desbloquea.name+'</b>: '+n.desbloquea.sede.toLowerCase()+', '+miles(n.desbloquea.gente)+' personas.</p>':'')+'</div></div></div><div class="pie">'+cartelito('sigue:lista',n.desbloquea?'Ver la '+n.desbloquea.name:'Ver las copas','go')+'</div>',c.id,'fiesta','sigue:lista')
+ pintar('<div class="papelitos luz"><div class="rayos"></div></div>'+papelitos()+'<div class="gloria"><div class="podio">'+trofeo(c.id,'grande')+'</div><div class="texto"><p class="cabeza2">'+c.name+'</p><h2>¡Campeones!</h2><p class="club2">'+escudo(YO)+' '+limpio(C.name)+'</p><p class="lema">'+c.trophy+' ya tiene dueño'+(n.pens?', y fue por penales':'')+'.</p><ul class="recorrido">'+camino+'</ul><div class="botin"><p>'+paga(n.premio)+'</p>'+(n.unico?'<p>Te ganaste <b>'+n.unico.name.toLowerCase()+'</b>. '+n.unico.why+'</p>':'<p>Ya la ganaste '+C.trophies[c.id].g+' veces. El barrio perdió la cuenta de los festejos.</p>')+(n.desbloquea?'<p class="abre">Se abre la <b>'+n.desbloquea.name+'</b>: '+n.desbloquea.sede.toLowerCase()+', '+miles(n.desbloquea.gente)+' personas.</p>':'')+'</div></div></div><div class="pie">'+cartelito('sigue:lista',n.desbloquea?'Ver la '+n.desbloquea.name:'Ver las copas','go')+'</div>',c.id,'fiesta','sigue:lista',c.name)
 }
 function eliminacion(n){
  const c=n.copa,f=n.rival,falto=3-n.ronda,mejor=C.trophies[c.id].m,campeon=n.campeonDelTorneo
- pintar('<h2 class="tiza">'+titular(n)+'</h2><div class="cartel roto"><div class="cinta"></div><p class="cabeza2">'+c.name+' · '+n.rondaNombre+'</p>'+marcador(n)+'<p class="lema">'+(n.abandono?'Abandonaste el partido: quedó como derrota y sin premio.':falto===0?'A un partido de '+c.trophy+'. Eso no lo hace cualquiera.':falto===1?'Entre los cuatro mejores de dieciséis.':falto===2?'Entre los ocho mejores de dieciséis.':'Esta vez duró poco. La próxima ya sabés cómo juegan.')+'</p></div>'
+ pintar('<h2 class="tiza">'+titular(n)+'</h2><div class="cartel roto"><p class="cabeza2">'+c.name+' · '+n.rondaNombre+'</p>'+marcador(n)+'<p class="lema">'+(n.abandono?'Abandonaste el partido: quedó como derrota y sin premio.':falto===0?'A un partido de '+c.trophy+'. Eso no lo hace cualquiera.':falto===1?'Entre los cuatro mejores de dieciséis.':falto===2?'Entre los ocho mejores de dieciséis.':'Esta vez duró poco. La próxima ya sabés cómo juegan.')+'</p></div>'
   +'<ul class="queda">'+(n.premio.monedas||n.premio.rep?'<li><small>Te llevás</small>'+paga(n.premio)+'</li>':'')+'<li><small>La copa</small>'+(campeon.id===f.id?'La ganó <b>'+f.name+'</b>. Te eliminó el campeón.':'La ganó <b>'+campeon.name+'</b>.')+(mejor>n.ronda?' Tu mejor marca: '+(mejor===4?'campeón':RONDAS[mejor].largo.toLowerCase())+'.':'')+'</li><li class="deuda">'+escudoDe(f)+'<span><small>Cuenta pendiente</small><b>'+f.name+'</b> puede volver a cruzarse en tu camino. '+leer(f.style).clave+'</span></li></ul>'
-  +'<div class="pie">'+cartelito('otra:'+c.id,'Jugar otra copa ya','go')+cartelito('sigue:cuadro','Ver cómo terminó el cuadro','suave')+'</div>',c.id,'afuera','sigue:lista')
+  +'<div class="pie">'+cartelito('otra:'+c.id,'Jugar otra copa ya','go')+cartelito('sigue:cuadro','Ver cómo terminó el cuadro','suave')+'</div>',c.id,'afuera','sigue:lista',c.name)
 }
 const marcador=n=>'<div class="contra gol"><div>'+escudo(YO)+'<b>'+limpio(C.abbr)+'</b></div><em>'+n.goals+' – '+n.away+(n.pens?'<small>Penales '+n.pens.join(' – ')+'</small>':'')+'</em><div>'+escudoDe(n.rival)+'<b>'+n.rival.abbr+'</b></div></div>'
 function titular(n){
@@ -316,14 +324,29 @@ function leer(s){
  const L=Object.entries(s).sort((a,b)=>b[1]-a[1]),[a,b]=L,flojo=L[3][0]
  return {son:T[a[0]][0]+'. '+T[b[0]][0]+'.',clave:T[a[0]][1]+' '+{press:'Te van a dejar pensar: aprovechalo.',pass:'Apuralos cuando la tienen: se equivocan.',shot:'De lejos casi no patean.',long:'Adelantate sin miedo: no la revolean.'}[flojo]}
 }
-function irARonda(k,suave){
- if(!hub.querySelectorAll)return
- const V=hub.querySelector('.llaves'),L=[...hub.querySelectorAll('.r'+k)];if(!V||!L.length)return
- for(const b of hub.querySelectorAll('.rondas button'))b.setAttribute('aria-pressed',b.dataset.copa==='ronda:'+k)
- const el=L.find(x=>x.classList.contains('mio')||x.classList.contains('camino'))||L[0],v=V.getBoundingClientRect(),q=el.getBoundingClientRect(),lento=suave&&!self.matchMedia?.('(prefers-reduced-motion:reduce)').matches
- V.scrollTo?.({left:V.scrollLeft+q.left-v.left-(v.width-q.width)/2,top:V.scrollTop+q.top-v.top-(v.height-q.height)/2,behavior:lento?'smooth':'auto'})
- if(!V.dataset.oye){V.dataset.oye=1;let t=0;V.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{const W=V.getBoundingClientRect(),cx=W.left+W.width/2;let mejor=0,d=1e9;for(let j=0;j<4;j++){const r=hub.querySelector('.r'+j)?.getBoundingClientRect();if(r&&Math.abs(r.left+r.width/2-cx)<d){d=Math.abs(r.left+r.width/2-cx);mejor=j}}for(const b of hub.querySelectorAll('.rondas button'))b.setAttribute('aria-pressed',b.dataset.copa==='ronda:'+mejor)},90)},{passive:true})}
+// La llave entera de un vistazo: media llave baja desde arriba, la otra sube desde abajo y el trofeo espera en el medio.
+// Trazo de cal lleno: ya se jugó. Cortado: falta. Amarillo: tu camino.
+const FILAS=[8,24,37.5,37.5]
+function llave(e,c,nuevo){
+ const lineas=[],cajas=[],R=e.R
+ const equipo=(id,q,x,y,k)=>{const j=q.a===id?0:1,g=q.x&&q.gana===id;return '<p class="eq'+(id===YO?' yo':'')+(id?q.x?g?' gana':' pierde':'':' nadie')+'" style="left:'+x+'%;top:'+y+'%">'+(id?escudo(id):'<span class="nada"></span>')+'<b class="sig">'+(id?siglaDe(id):'')+'</b>'+(q.x&&id?'<i>'+q.x[j]+'</i>':'')+'</p>'}
+ const dice=(q,k)=>{const n=id=>id?nombreDe(id):'a definir';return RONDAS[k].n+': '+n(q.a)+(q.x?' '+q.x[0]+' – '+q.x[1]+' ':' contra ')+n(q.b)+(q.x?.length===4?', penales '+q.x[2]+' – '+q.x[3]:'')}
+ for(let k=0;k<4;k++)R[k].forEach((q,i)=>{
+  const m=q.a===YO||q.b===YO,ahora=k===e.ronda&&e.vivo&&m,mitad=4>>k,abajo=k<3&&i>=mitad,y=v=>abajo?100-v:v
+  let x0,x1,ya,yb
+  if(k<3){const n=8>>k,s=(i-(abajo?mitad:0))*2;x0=(s+.5)/n*100;x1=(s+1.5)/n*100;ya=yb=y(FILAS[k])}else{x0=x1=50;ya=FILAS[3];yb=100-ya}
+  if(k<3){
+   const cl=(q.x?'hecha':'falta')+(m&&(q.gana===YO||ahora)?' mia':''),xm=(x0+x1)/2
+   // Un tramo por equipo hasta la unión y uno que sube a la ronda siguiente.
+   if(k<2){const yj=y((FILAS[k]+FILAS[k+1])/2+1.2),yf=y(FILAS[k+1]);for(const [id,x] of [[q.a,x0],[q.b,x1]])lineas.push([q.x?q.gana===id?cl:'hecha perdio':cl.replace(id===YO?'':' mia',''),'M'+x+' '+ya+'V'+yj+'H'+xm]);lineas.push([cl,'M'+xm+' '+yj+'V'+yf])}
+   else for(const [id,x] of [[q.a,x0],[q.b,x1]])lineas.push([q.x?q.gana===id?cl:'hecha perdio':cl.replace(id===YO?'':' mia',''),'M'+x+' '+ya+'H'+xm])
+  }
+  const an=k<3?100/(8>>k)*2:26,iz=k<3?x0-an/4:37
+  cajas.push('<div class="cruce r'+k+(m?' mio':'')+(ahora?' ahora':'')+'" role="img" aria-label="'+dice(q,k)+'" style="--d:'+((i*7+k*3)%8*70)+'ms"><span class="papel" style="left:'+iz+'%;width:'+an+'%;top:'+(k<3?ya:FILAS[3])+'%;'+(k<3?'':'bottom:'+FILAS[3]+'%')+'"></span>'+equipo(q.a,q,x0,ya,k)+equipo(q.b,q,x1,yb,k)+'</div>')
+ })
+ const orden=t=>(t.includes('mia')?2:t.includes('perdio')?0:1);lineas.sort((a,b)=>orden(a[0])-orden(b[0]))
+ return '<div class="llaves'+(nuevo?' sorteo':'')+'" aria-label="Llave de la copa"><svg class="trazos" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+lineas.map(([cl,d])=>'<path class="'+cl+'" d="'+d+'"/>').join('')+'</svg>'+trofeo(c.id,'altar')+cajas.join('')+'</div>'
 }
 
-return {LISTA,RONDAS,estado,empezar,proximo,resultado,novedad,visto,cruces:club=>club.cup?cruces(club.cup):null,sortear:(id,s,rev)=>sortear(copaDe(id),s,rev),pantalla,trofeo}
+return {cabecera,LISTA,RONDAS,estado,empezar,proximo,resultado,novedad,visto,cruces:club=>club.cup?cruces(club.cup):null,sortear:(id,s,rev)=>sortear(copaDe(id),s,rev),pantalla,trofeo}
 })()

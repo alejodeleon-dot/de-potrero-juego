@@ -38,34 +38,31 @@
 #saltear{pointer-events:auto;min-height:46px;padding:0 10px;border-radius:10px;background:#0b243314;color:#0b2433;font-size:13px}
 #pista.eso{background:#58e08f;border-color:#fff}#pista.eso b{text-align:center}#pista.eso button{display:none}
 #banner.show~#pista{visibility:hidden}.pausado #pista{visibility:hidden}
-@media(orientation:portrait){#pista:not([hidden])~#bar #map{visibility:hidden}}
 #pad.pista,#acts button.pista{box-shadow:0 0 0 4px var(--gold),0 0 0 9px #fff6dcb0;border-color:#fff}
 #pad.pista::after,#acts button.pista::after{content:"";position:absolute;left:50%;top:-23px;margin-left:-11px;border:11px solid transparent;border-top:15px solid var(--gold);filter:drop-shadow(0 1px 0 #0b2433) drop-shadow(0 0 1px #0b2433);pointer-events:none;animation:senala .5s ease-in-out infinite alternate}
 #pad.pista::after{top:-16px}
 @keyframes senala{to{transform:translateY(6px)}}
-@media(orientation:portrait){#pista{bottom:auto;top:calc(58dvh + 66px);width:calc(100vw - 20px)}}
-@media(orientation:portrait) and (max-height:800px){#pista{top:calc(54dvh + 62px);height:58px}}
-@media(orientation:portrait) and (max-height:640px){#pista{top:calc(54dvh + 3px);height:58px}}
+/* Parado: cuelga debajo del marcador y la cámara le reserva el lugar mientras está. */
+@media(orientation:portrait){#pista{bottom:auto;top:calc(var(--st) + 60px);width:calc(100vw - 20px);height:52px}#pista.eso{height:34px;width:min(300px,78vw);border-width:2px}#pista.eso b{font-size:15px}}
 /* Horizontal: arriba, entre el marcador y la pausa, donde la jugada nunca llega. */
-@media(orientation:landscape){#pista{bottom:auto;top:var(--st);left:auto;right:calc(var(--sr) + 58px);transform:none;width:min(410px,100vw - var(--sl) - var(--sr) - 262px);height:52px}body:not(.pausado) #banner.show~#pista{visibility:visible}}
+@media(orientation:landscape){#pista{bottom:auto;top:var(--st);left:auto;right:calc(var(--sr) + 58px);transform:none;width:min(410px,100vw - var(--sl) - var(--sr) - 262px);height:52px}}
 @media(orientation:landscape) and (max-width:780px){#pista{width:300px;height:50px;padding:0 3px 0 9px;gap:4px}#pista b{font-size:14px}#saltear{padding:0 7px;font-size:12.5px}}
 @media(prefers-reduced-motion:reduce){#pad.pista::after,#acts button.pista::after{animation:none}}
 /* --- Previa del amistoso: el afiche de las copas, con las opciones detrás de un botón ------------------------------ */
-#hub.copa .amistoso .cartel{--p:#f6d58f;--t:#3b1a0d;--a:#a32411;margin-bottom:12px}#hub.copa .amistoso .cartel h2{font-size:clamp(34px,11.4vw,58px)}
-#hub.copa .amistoso .cinta.dos{left:78%}.copas.amistoso>.cartel{margin-top:auto!important}
+#hub.copa .amistoso .cartel{--p:#f6d58f;--t:#3b1a0d;--a:#a32411;}#hub.copa .amistoso .cartel h2{font-size:clamp(34px,11.4vw,58px)}
 #hub.copa .amistoso .contra b{overflow-wrap:anywhere}
-.eleccion{display:flex;align-items:center;gap:10px;min-width:0}#hub.copa .eleccion p{flex:1;min-width:0;margin:0;color:var(--tiza);font-size:15px;font-weight:800;line-height:1.2;text-wrap:balance}
-#hub.copa .eleccion button{flex:none;min-height:46px;padding:4px 16px;font-size:15px;background:#fff6e3;color:#33190f;border:0}
+.eleccion{display:flex;align-items:center;gap:10px;min-width:0}#hub.copa .eleccion p{flex:1;min-width:0;margin:0;color:var(--tiza);font-size:15px;font-weight:600;line-height:1.25;text-wrap:balance}
+#hub.copa .eleccion button{flex:none;min-height:46px;padding:4px 16px;font-size:15px;font-weight:600;background:none;color:var(--tiza);border:1.5px solid currentColor;border-radius:0}
 #hub.copa .tablero{position:fixed;inset:0;z-index:6;background:#0b0605b8;display:grid;align-items:end}
-.tablero .caja{background:#0f3547;border-radius:20px 20px 0 0;padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));max-height:100dvh;overflow:auto}
+.tablero .caja{background:var(--m);border-top:3px solid var(--dp-raya);padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));max-height:100dvh;overflow:auto}
 .tablero .opciones{display:grid;gap:5px;margin-bottom:9px}
 .tablero .fila,.tablero .fila.ancha{grid-template-columns:78px minmax(0,1fr);margin:0;gap:6px}.tablero .fila.ancha .seg{grid-column:auto;grid-template-columns:repeat(var(--n),minmax(44px,auto));grid-auto-flow:row}
-.tablero .fila .seg{padding:2px;gap:2px}.tablero .fila>span{font-size:13px;color:#fff8e9}
-#hub.copa .tablero .fila button{border:0;background:none;min-width:0;min-height:44px;padding:0 1px;font-size:13px;line-height:1.05;letter-spacing:-.03em;border-radius:10px;color:#fff}#hub.copa .tablero .fila button[aria-pressed=true]{background:var(--gold);color:var(--deep)}
+.tablero .fila .seg{padding:0;gap:2px;background:#00000038;border-radius:0}.tablero .fila>span{font-size:13px;font-weight:600;color:var(--dp-cal)}
+#hub.copa .tablero .fila button{border:0;background:none;min-width:0;min-height:44px;padding:0 1px;font-size:13px;line-height:1.05;letter-spacing:-.03em;font-weight:600;border-radius:0;color:var(--dp-cal)}#hub.copa .tablero .fila button[aria-pressed=true]{background:var(--dp-cal);color:var(--dp-tinta)}
 #hub.copa .tablero .go{width:100%}
 @media(orientation:portrait) and (max-width:389px){.tablero .fila,.tablero .fila.ancha{grid-template-columns:64px minmax(0,1fr);gap:4px}#hub.copa .tablero .fila button{font-size:12px;letter-spacing:-.045em}.tablero .fila>span{font-size:12.5px}#hub.copa .amistoso .cartel h2{font-size:34px;margin:3px 0 8px}}
 @media(orientation:landscape){
- #hub.copa .amistoso .cartel{grid-template-areas:"a c" "b c" "v d" "v d" "l d"!important}#hub.copa .amistoso .cartel h2{font-size:31px}
+ #hub.copa .amistoso .cartel{grid-template-areas:"a c" "b c" "v d" "h d"!important}#hub.copa .amistoso .cartel h2{font-size:31px}
  .tablero .opciones{grid-template-columns:1fr 1fr;gap:4px 14px}.tablero .caja{padding-top:9px}.tablero .fila,.tablero .fila.ancha{grid-template-columns:66px minmax(0,1fr)}
  #hub.copa .tablero .go{min-height:46px;grid-column:2}
 }

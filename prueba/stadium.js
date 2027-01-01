@@ -8,7 +8,7 @@ function line(x,y,X,Y,f,w=2){c.strokeStyle=f;c.lineWidth=w;c.beginPath();c.moveT
 function label(t,x,y,z,f=white){c.textAlign='center';c.font='italic 900 '+z+'px Arial';c.fillStyle=f;c.fillText(t,x,y)}
 let seed=12;function rnd(){return(seed=seed*16807%2147483647)/2147483647}
 let groundMode=''
-const groundKey=persp=>persp?'p/'+lugar().firma:'c'+scaleMode+'/'+prefs.arco+'/'+prefs.circulo+'/'+pitch
+const groundKey=persp=>persp?'p/'+lugar().firma:'c'+scaleMode+'/'+prefs.arco+'/'+prefs.circulo+'/'+pitch+'/'+format
 // Fondo de la cámara de antes: el mismo de 0.4.1. La cámara nueva hornea sus canchas en hornearLugar().
 function town(persp=false){
 if(persp)return hornearLugar()
@@ -58,8 +58,8 @@ for(let side of [-1,1]){
  c.save();c.translate(1380,780);c.scale(side,1)
  const w=sizeOf().area,half=bigBox(),small=smallBox(),pen=1200-penSpot()
  rect(1200-w,-half,w,half*2,'transparent',chalk)
- rect(1103,-small,97,2*small,'transparent',chalk);dot(pen,0,6,5,chalk)
- c.beginPath();c.ellipse(pen,0,168,124,0,Math.PI-Math.acos((w-penSpot())/168),Math.PI+Math.acos((w-penSpot())/168));c.strokeStyle=chalk;c.stroke()
+ rect(1200-w*.35,-small,w*.35,2*small,'transparent',chalk);dot(pen,0,6,5,chalk)
+ c.beginPath();c.ellipse(pen,0,lunaR(),lunaR()*.738,0,Math.PI-Math.acos((w-penSpot())/lunaR()),Math.PI+Math.acos((w-penSpot())/lunaR()));c.strokeStyle=chalk;c.stroke()
  for(let j of [-1,1]){
   c.beginPath();c.arc(1200,j*570,30,j===1?Math.PI:Math.PI/2,j===1?1.5*Math.PI:Math.PI);c.stroke()
   line(1200,j*570,1200,j*570-68,'white',4);c.fillStyle='#ffa32f';c.beginPath();c.moveTo(1200,j*570-68);c.lineTo(1235,j*570-59);c.lineTo(1200,j*570-48);c.fill()

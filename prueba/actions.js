@@ -1,5 +1,5 @@
 let format=11,pitch=1,game=null,menuOpen=false,skill=2,customKey='KeyX',trace=[],travel=null
-const count=()=>seven?6:format-1, defaultPitch=n=>n===5?1:n===7?1.25:1.5
+const count=()=>seven?6:format-1, defaultPitch=n=>LARGO[n]||LARGO[11]
 function note(msg){trace.push(msg);trace=trace.slice(-9);$('#trace').textContent=trace.join(' · ')}
 function track(){
  if(!travel)return
@@ -28,7 +28,7 @@ let apretado=null
 const largando=()=>paused||ended||observe
 function pedirPase(){
  // De primera también vale mantenerlo: se mira al recibir si el dedo sigue.
- if(b.held&&!restart&&!wait&&!largando()&&squad&&match?.phase!=='penales')apretado={t:clock,dir:aim()}
+ if(b.held&&esMia&&!restart&&!wait&&!largando()&&squad&&match?.phase!=='penales')apretado={t:clock,dir:aim()}
  else{request('pass');if(queued)queued.dedo=true}
 }
 function soltarPase(){
@@ -58,7 +58,10 @@ function request(kind,power=0,dir=aim()){
   if(keeperBall.i||kind==='shot'){note('Retenida');return orden(boton,'no')}
   keeperBall.order={kind,dir};keeperBall.left=Math.min(keeperBall.left,.15);return orden(boton,'hecho')
  }
- if(enemy&&!botPass&&kind!=='shot'){
+ // El botón todavía decía otra cosa cuando se apretó: recién perdida no mete la pierna, recién ganada no regala la pelota.
+ if(enemy&&!botPass&&esMia&&kind!=='shot'){note('Recién perdida');return orden(boton,'no')}
+ if(b.held&&!esMia){note('Recién ganada');return orden(boton,'hecho')}
+ if(!esMia&&kind!=='shot'){
   // Sin la pelota, Pase mete la pierna y Largo llama a un compañero a apretar.
   if(kind==='long')return pedirApoyo()
   note('Quite');return quite(boton)
@@ -103,8 +106,9 @@ function input(code,on){
  if(match?.phase==='penales'){penaltyButton(on);return}
  if(on){
   started=true;queued=null
-  if(b.held){charge=0;orden('shot','hecho')}
-  else if(!enemy||botPass){volley=true;orden('shot','espera')}
+  if(b.held&&esMia){charge=0;orden('shot','hecho')}
+  else if(b.held||enemy&&!botPass&&esMia)orden('shot',b.held?'hecho':'no') // recién ganada o recién perdida: el botón todavía dice lo de antes
+  else if(esMia){volley=true;orden('shot','espera')}
   else quite('shot')
  }else if(volley||charge>=0){
   const power=volley?.56:charge

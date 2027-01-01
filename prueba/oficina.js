@@ -124,7 +124,7 @@ const DIB={
  tienda:svg('0 0 36 36',P('M6 14h24v18H6z','#fff6dc')+P('M3.500 5h29l1.500 9a4 4 0 0 1-8 0 4 4 0 0 1-8 0 4 4 0 0 1-8 0 4 4 0 0 1-8 0z','#ff7f9b')+P('M13 21h10v11H13z','#5bb7e8',2)),
  logros:svg('0 0 36 36',P('M11 3h6l2 9h-7zM25 3h-6l-2 9h7z','#e8505b',2)+'<circle cx="18" cy="22" r="10.500" fill="#ffcb40" stroke="'+I+'" stroke-width="2.300"/>'+P('M18 15.500l2 4 4.400.6-3.200 3.100.8 4.400-4-2.100-4 2.100.8-4.400-3.200-3.100 4.400-.6z','#fff3b8',1.500)),
  atras:svg('0 0 24 24','<path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="4.200" stroke-linecap="round" stroke-linejoin="round"/>'),
- x:svg('0 0 20 20','<path d="M4 4l12 12M16 4L4 16" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'),
+ x:svg('0 0 20 20','<path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>'),
  rayo:svg('0 0 20 20',P('M11.500 1.500L3.500 11.500h5L7 18.500l9-10.500h-5.500z','#ffd23f',1.8)),
  hincha:svg('0 0 24 24',P('M4 22c0-6 3-8 8-8s8 2 8 8z','#5bb7e8',2)+'<circle cx="12" cy="8.500" r="5" fill="#f3b98a" stroke="'+I+'" stroke-width="2"/>'),
  fama:svg('0 0 24 24',P('M12 1.800l3.100 6.400 7 1-5.100 4.900 1.300 7-6.300-3.400-6.300 3.400 1.300-7L1.900 9.200l7-1z','#ffcb40',2)),
@@ -159,6 +159,7 @@ function pelota(g,x,y,r,look,giro=.4){
 
 // ---- Pantallas -------------------------------------------------------------------------------------------------------
 const MENU=[['plantel','Plantel'],['fichajes','Fichajes'],['entrenamiento','Entrenar'],['patrocinadores','Vallas'],['tienda','Tienda'],['logros','Logros']]
+const FICHAS=['tienda','logros'] // donde lo que cuenta son las fichas; en el resto, las monedas
 const TITULO={plantel:'Mi equipo',fichajes:'Fichajes',entrenamiento:'Entrenamiento',patrocinadores:'Vallas',tienda:'El kiosco',logros:'La vitrina'}
 let S={p:'',c:null,a:{},n:0,sel:'',modo:'',hoja:null,valla:0,slot:'',item:'',cuento:0},oye=false,vuelo=0,anima=0,tostT=0
 const Q=s=>hub.querySelector?.('#oficina '+s)
@@ -176,8 +177,8 @@ const energia=u=>{const e=ECON.energyOf(u);return '<span class="of-ener '+(e>=80
 function dibujar(misma=true){
  const y=misma?Q('.of-body')?.scrollTop||0:0,z=misma?Q('.of-hoja .of-rollo')?.scrollTop||0:0,c=S.c,fin=S.p==='resumen',aviso=(typeof takeNotice==='function'?takeNotice():'')||(typeof failed!=='undefined'&&failed?'No se pudo guardar. El progreso dura solo esta sesión.':'')
  self.cancelAnimationFrame?.(anima);self.cancelAnimationFrame?.(vuelo)
- hub.innerHTML='<section id="oficina" class="of-'+S.p+'" aria-label="'+(fin?'Resumen del partido':TITULO[S.p])+'">'
-  +(fin?'':'<header class="of-top">'+B('volver',DIB.atras,'of-atras','aria-label="Volver al barrio"')+'<h2>'+TITULO[S.p]+'</h2><div class="of-caja" role="img" aria-label="'+mil(c.coins)+' monedas y '+mil(c.chips)+' fichas">'+plata(c.coins)+fichas(c.chips||0)+'</div></header>')
+ hub.innerHTML='<section id="oficina" style="--k1:'+kit()[0]+';--k2:'+kit()[1]+'" class="of-'+S.p+'" aria-label="'+(fin?'Resumen del partido':TITULO[S.p])+'">'
+  +(fin?'':'<header class="of-top">'+B('volver',DIB.atras,'of-atras','aria-label="Volver al barrio"')+'<h2>'+TITULO[S.p]+'</h2><div class="of-caja" role="img" aria-label="'+(FICHAS.includes(S.p)?mil(c.chips)+' fichas':mil(c.coins)+' monedas')+'">'+(FICHAS.includes(S.p)?fichas(c.chips||0):plata(c.coins))+'</div></header>')
   +'<div class="of-body">'+PANT[S.p](c)+'</div>'
   +(fin?'':'<nav class="of-dock" aria-label="Oficina">'+MENU.map(([k,t])=>B('ir:'+k,DIB[k]+'<span>'+t+'</span>',k===S.p?'on':'',k===S.p?'aria-current="page"':'')).join('')+'</nav>')
   +(S.hoja?'<div class="of-velo" data-of="cerrar"></div><aside class="of-hoja'+(S.hoja.cl?' '+S.hoja.cl:'')+'" role="dialog" aria-label="'+esc(S.hoja.t||'Detalle')+'">'+HOJA[S.hoja.k](S.hoja)+'</aside>':'')
@@ -224,21 +225,36 @@ function plantel(c){
 }
 // --- Fichajes
 const delta=n=>'<b class="of-delta '+(n>0?'sube':n<0?'baja':'')+'">'+(n?signo(n):'igual')+'</b>'
-function tarjeta(o,c){
- const u=o.player,q=flojo(c,u.position),m=ECON.media(u)
- return '<button type="button" class="of-tarj" data-of="mira:'+esc(u.pid)+'" aria-label="'+esc(u.name)+', '+PUESTO_DE[u.position]+', nivel '+m+', '+o.price+' monedas"><span class="of-foto">'+cara(u)+'<em>'+m+'</em></span><span class="of-dat"><b>'+esc(u.name)+'</b><small>'+PUESTO_DE[u.position]+' · '+u.age+' años</small><small>'+(q?delta(m-ECON.media(q))+' que '+esc(corto(q.name)):'No tenés en ese puesto')+'</small></span><span class="of-precio'+(c.coins<o.price?' no':'')+'">'+plata(o.price)+'</span></button>'
+// ¿Mejora el equipo? Se compara con el titular más flojo de su puesto y se dice con palabras: [cuánto, texto].
+const JUICIO={2:'<path d="M8 0l6 7H2zM8 7l6 7H2z"/>',1:'<path d="M8 2l7 10H1z"/>',0:'<path d="M1 3h14v3H1zM1 9h14v3H1z"/>','-1':'<path d="M1 5h14v4H1z"/>'}
+function juicio(u,c){
+ const q=flojo(c,u.position);if(!q)return [2,'No tenés a nadie ahí']
+ const d=ECON.media(u)-ECON.media(q),n=esc(apodo(q,c));return d>=5?[2,'Mucho mejor que '+n]:d>0?[1,'Mejor que '+n]:d===0?[0,'Parejo con '+n]:[-1,n+' rinde más']
 }
+const veredicto=(u,c)=>{const [k,t]=juicio(u,c);return '<span class="of-juicio'+(k>0?' sube':'')+'"><svg viewBox="0 0 16 14" fill="currentColor" aria-hidden="true">'+JUICIO[k]+'</svg>'+t+'</span>'}
+const alcanza=(o,c)=>c.coins>=o.price&&(!o.rep||ECON.reputation(c)>=o.rep)
+// Retrato recortado sobre un paño con los colores del club donde juega.
+const pano=(u,k=['#6b7a90','#fff6dc'],cl='')=>'<span class="of-pano" style="--p1:'+k[0]+';--p2:'+k[1]+'">'+cara(u,cl)+'</span>'
+const colores=o=>clubes().find(f=>f.id===o.from)?.kit
+const precio=(o,c)=>'<span class="of-precio">'+(alcanza(o,c)?'<span class="of-etiqueta">'+plata(o.price)+'</span>':plata(o.price)+(c.coins<o.price?'<i class="of-junta"><u style="width:'+Math.min(100,c.coins/o.price*100).toFixed(1)+'%"></u></i>':''))+(o.rep&&ECON.reputation(c)<o.rep?'<small class="of-pide">'+DIB.fama+o.rep+'</small>':'')+'</span>'
+function tarjeta(o,c,extra=''){
+ const u=o.player,m=ECON.media(u),si=alcanza(o,c)
+ return '<button type="button" class="of-tarj'+(si?'':' lejos')+'" data-of="mira:'+esc(u.pid)+'" aria-label="'+esc(u.name)+', '+PUESTO_DE[u.position]+', nivel '+m+'. '+juicio(u,c)[1]+'. '+o.price+' monedas'+(si?'':', todavía no te alcanza')+'">'+pano(u,colores(o))+'<span class="of-dat"><b>'+esc(u.name)+'</b><small>'+PUESTO_DE[u.position]+extra+'</small>'+veredicto(u,c)+'</span>'+precio(o,c)+'</button>'
+}
+// Primero lo que se puede hacer hoy: los que podés pagar, y entre esos los que más mejoran.
+const ordenar=(L,c)=>L.map((o,i)=>[o,i]).sort(([a,i],[z,j])=>alcanza(z,c)-alcanza(a,c)||juicio(z.player,c)[0]-juicio(a.player,c)[0]||a.price-z.price||i-j).map(x=>x[0])
 // Qué falta para una figura: monedas, reputación o las dos cosas.
 const falta=(o,c)=>{const m=o.price-c.coins,k=o.rep-ECON.reputation(c),L=[m>0&&mil(m)+' monedas',k>0&&mil(k)+' de reputación'].filter(Boolean);return L.length?'Te faltan '+L.join(' y ')+'.':'Ya te alcanza.'}
 function fichajes(c){
- const F=clubes(),s=ECON.star(c,F),r=s?null:ECON.rumor(c),x=s||r,of=ECON.bids(c,F),mk=ECON.market(c,F),rep=ECON.reputation(c),rival=id=>F.find(f=>f.id===id)?.name||'Otro club'
- const cartel=x?'<div class="of-cartel'+(r?' rumor':'')+'"><i class="of-chinche"></i><span class="of-foto grande">'+cara(x.player,'entero')+'</span><div><small>'+(r?'Se dice en la vereda':'Figura en el barrio')+'</small><h3>'+esc(x.player.name)+'</h3><p>'+esc(x.bio)+'</p><p class="of-linea"><b>'+ECON.media(x.player)+'</b> de nivel · '+PUESTO_DE[x.player.position]+' · '+x.player.age+' años</p>'
-   +'<p class="of-linea">'+(r?'Llega en '+partidos(r.in)+' y va a pedir unas '+plata(r.price)+' y '+r.rep+' de reputación.':'Se queda '+partidos(s.days)+(s.rival?'. Lo quiere '+esc(rival(s.rival))+': cada partido sube el precio.':'.'))+'</p>'
-   +(r?'<p class="of-meta">'+falta(r,c)+'</p>':(c.coins>=s.price&&rep>=s.rep?'':'<p class="of-meta">'+falta(s,c)+'</p>')+B('mira:'+s.player.pid,(c.coins>=s.price&&rep>=s.rep?'Ficharlo · ':'Verlo · ')+plata(s.price),c.coins>=s.price&&rep>=s.rep?'ama':'no'))+'</div></div>'
-  :'<div class="of-cartel vacio"><i class="of-chinche"></i>'+DIB.reloj+'<p><b>Hoy no hay ninguna figura dando vueltas.</b> Vienen cada tanto y se avisa unos partidos antes.</p></div>'
- return '<p class="of-fama">'+DIB.fama+'<span>Tu reputación: <b>'+mil(rep)+'</b>. Las figuras la miran.</span></p>'+cartel
-  +(of.length?'<h3 class="of-tiza">Preguntan por los tuyos</h3><div class="of-lista">'+of.map(b=>{const u=c.team.find(v=>v.pid===b.pid);return '<button type="button" class="of-tarj oferta" data-of="oferta:'+esc(b.pid)+'"><span class="of-foto">'+cara(u)+'<em>'+ECON.media(u)+'</em></span><span class="of-dat"><b>'+esc(u.name)+'</b><small>Lo quiere '+esc(rival(b.from))+'</small><small>Esperan '+partidos(b.days)+'</small></span><span class="of-precio">'+plata(b.price)+'</span></button>'}).join('')+'</div>':'')
-  +'<h3 class="of-tiza">En la pizarra <small>cambia en '+partidos(mk[0]?.days||1)+'</small></h3><div class="of-lista">'+mk.map(o=>tarjeta(o,c)).join('')+'</div>'
+ const F=clubes(),s=ECON.star(c,F),r=s?null:ECON.rumor(c),of=ECON.bids(c,F),mk=ordenar(ECON.market(c,F),c),rep=ECON.reputation(c),rival=id=>F.find(f=>f.id===id)?.name||'Otro club'
+ return (of.length?B('verofertas',(of.length>1?'Preguntan por '+of.length+' de los tuyos':'Preguntan por '+esc(corto(c.team.find(v=>v.pid===of[0].pid).name)))+'<i>Ver oferta'+(of.length>1?'s':'')+' ›</i>','of-aviso2'):'')
+  +(s?'<div class="of-cartel"><h3 class="of-tiza">Figura en el barrio <small>se queda '+partidos(s.days)+'</small></h3>'+tarjeta(s,c)+'</div>':'')
+  +'<h3 class="of-tiza">En la pizarra <small>cambia en '+partidos(mk[0]?.days||1)+'</small></h3>'
+  +(mk.length?'<div class="of-lista">'+mk.map(o=>tarjeta(o,c)).join('')+'</div>':'<p class="of-linea">Te los llevaste a todos. En unos partidos hay gente nueva.</p>')
+  +(of.length?'<h3 class="of-tiza" id="of-ofertas">Preguntan por los tuyos</h3><div class="of-lista">'+of.map(b=>{const u=c.team.find(v=>v.pid===b.pid);return '<button type="button" class="of-tarj oferta" data-of="oferta:'+esc(b.pid)+'">'+pano(u,kit())+'<span class="of-dat"><b>'+esc(u.name)+'</b><small>Lo quiere '+esc(rival(b.from))+'</small><small>Esperan '+partidos(b.days)+'</small></span><span class="of-precio">'+plata(b.price)+'</span></button>'}).join('')+'</div>':'')
+  +(s?'<p class="of-linea">Tu reputación: <b>'+mil(rep)+'</b>. Las figuras la miran.</p>'
+   :r?'<h3 class="of-tiza">Se dice en la vereda</h3><div class="of-cartel rumor">'+pano(r.player)+'<p class="of-linea"><b>'+esc(r.player.name)+'</b>, '+PUESTO_DE[r.player.position].toLowerCase()+'. Llega en '+partidos(r.in)+' y va a pedir unas '+mil(r.price)+' monedas y '+r.rep+' de reputación. '+falta(r,c)+'</p></div>'
+   :'<p class="of-linea">Figuras: hoy no anda ninguna por el barrio. Tu reputación es <b>'+mil(rep)+'</b> y ellas la miran.</p>')
 }
 // --- Entrenamiento
 function entrenamiento(c){
@@ -359,10 +375,13 @@ const HOJA={
  },
  mira({pid}){
   const c=S.c,x=gente().get(pid),o=x?.o;if(!o)return hojaCab('Ya no está en el mercado','')
-  const u=o.player,q=flojo(c,u.position),rep=ECON.reputation(c),no=c.team.length>=ECON.RULES.squadMax?'El plantel está completo: '+ECON.RULES.squadMax+'. Primero vendé a alguien.':o.star&&rep<o.rep?'Pide '+o.rep+' de reputación y tenés '+rep+'. '+falta(o,c):c.coins<o.price?'Te faltan '+mil(o.price-c.coins)+' monedas.':''
-  return hojaCab(u.name,PUESTO_DE[u.position]+' · '+u.age+' años · puede llegar a '+u.potential+' de '+DOTES(u)[0].toLowerCase())+'<div class="of-rollo"><div class="of-duelo"><span class="of-foto cuerpo">'+cara(u,'entero')+'<em>'+ECON.media(u)+'</em></span>'+(q?'<b>contra</b><span class="of-foto cuerpo">'+cara(q,'entero')+'<em>'+ECON.media(q)+'</em><small>'+esc(corto(q.name))+', el tuyo</small></span>':'')+'</div>'
-   +'<div class="of-atrs">'+atributo(DOTES(u)[0],u.pace,0,q?.pace)+atributo(DOTES(u)[1],u.pass,0,q?.pass)+atributo(DOTES(u)[2],u.shot,0,q?.shot)+'</div>'+(o.bio?'<p class="of-bio">“'+esc(o.bio)+'”</p>':'')+'</div>'
-   +'<div class="of-acc">'+(no?'<p class="of-meta">'+esc(no)+'</p>':B('ficha:'+pid,'Fichar · '+plata(o.price),'ver'))+'</div>'
+  const u=o.player,q=flojo(c,u.position),rep=ECON.reputation(c),lleno=c.team.length>=ECON.RULES.squadMax,rival=o.rival&&clubes().find(f=>f.id===o.rival)?.name
+  const fila=(t,a,b)=>'<div class="of-cara2"><b class="'+(b===undefined||a>=b?'gana':'')+'">'+a+'</b>'+barra(a-40,'izq',59)+'<span>'+t+'</span>'+(b===undefined?'':barra(b-40,'',59)+'<b class="'+(b>=a?'gana':'')+'">'+b+'</b>')+'</div>'
+  const pie=lleno?'<p class="of-meta">El plantel está completo: '+ECON.RULES.squadMax+'. Primero vendé a alguien.</p>':alcanza(o,c)?'<p class="of-queda">Tenés '+mil(c.coins)+'<br>Te quedan <b>'+mil(c.coins-o.price)+'</b></p>'+B('ficha:'+pid,'Fichar '+plata(o.price),'ver')
+   :'<div class="of-falta"><p><b>'+falta(o,c)+'</b></p>'+(c.coins<o.price?barra(c.coins,'',o.price)+'<small>Tenés '+mil(c.coins)+' de '+mil(o.price)+'</small>':'<small>Pide '+o.rep+' de reputación y tenés '+rep+'.</small>')+'</div>'
+  return hojaCab(u.name,PUESTO_DE[u.position]+' · '+u.age+' años')+'<div class="of-rollo"><div class="of-duelo"><span class="of-pie1">'+cara(u,'entero')+'</span><span class="of-nums"><span><b>'+ECON.media(u)+'</b>'+(q?'<i>–</i><b>'+ECON.media(q)+'</b>':'')+'</span>'+veredicto(u,c)+'</span>'+(q?'<span class="of-pie1">'+cara(q,'entero')+'<small>'+esc(apodo(q,c))+'</small></span>':'')+'</div>'
+   +'<div class="of-caras">'+fila(DOTES(u)[0],u.pace,q?.pace)+fila(DOTES(u)[1],u.pass,q?.pass)+fila(DOTES(u)[2],u.shot,q?.shot)+'</div><p class="of-bio2">'+(u.potential>u.pace?'Entrenando, puede llegar a '+u.potential+' de '+DOTES(u)[0].toLowerCase()+'.':'Ya dio todo lo que podía en '+DOTES(u)[0].toLowerCase()+'.')+(o.bio?' '+esc(o.bio):'')+(rival?' Lo quiere '+esc(rival)+': cada partido sube el precio.':'')+'</p></div>'
+   +'<div class="of-acc">'+pie+'</div>'
  },
  llego({pid}){const c=S.c,u=c.team.find(v=>v.pid===pid);if(!u)return '';const q=flojo(c,u.position)
   return hojaCab('¡Bienvenido!',esc(u.name)+' ya es del club')+'<div class="of-rollo"><span class="of-foto cuerpo solo">'+cara(u,'entero')+'<em>'+ECON.media(u)+'</em></span></div><div class="of-acc">'+(q&&q!==u?B('entra:'+pid+':'+q.pid,'Titular por '+esc(corto(q.name)),'ver'):'')+B('cerrar','Al banco','cel')+'</div>'},
@@ -396,6 +415,7 @@ function toque(e){
  if(v==='seguir')return (S.a.seguir||S.a.volver)?.()
  if(v==='ir'){if(x!==S.p){S.p=x;S.hoja=null;S.sel=S.modo=S.item='';dibujar(false)}return}
  if(v==='cerrar')return cierra()
+ if(v==='verofertas')return void Q('#of-ofertas')?.scrollIntoView({block:'start',behavior:self.matchMedia?.('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})
  if(v==='planilla')return abreHoja('planilla',{t:'Planilla'})
  if(v==='forma'){S.n=+x;S.modo=S.sel='';return dibujar()}
  if(v==='dejar'){S.modo=S.sel='';return dibujar()}
@@ -450,5 +470,5 @@ function aviso(t){
  if(!document.body.appendChild)return
  document.querySelector('#of-aviso')?.remove();if(!t)return;const e=document.createElement('div');e.id='of-aviso';e.className='aviso';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),/guardar/.test(t)?12000:4200)
 }
-return {abrir,aviso,get dicho(){return dicho},cerrar,liquidar,alDia,equipo,once,cambiar,entra,proximo,vestir,nivel,flojo,USA,get pantalla(){return hub.querySelector?.('#oficina')?S.p:''}}
+return {abrir,aviso,detalle:pid=>HOJA.mira({pid}),get dicho(){return dicho},cerrar,liquidar,alDia,equipo,once,cambiar,entra,proximo,vestir,nivel,flojo,USA,get pantalla(){return hub.querySelector?.('#oficina')?S.p:''}}
 })()

@@ -3,25 +3,28 @@ const cache={}
 function put(id,text){if(cache[id]!==text){cache[id]=text;$('#'+id).textContent=text}}
 const homeKit=()=>game?.kit||ocean,homeAbbr=()=>game?.abbr||'LOC'
 let bannerTimer=0
-// El cartel sale sobre la barra de abajo, nunca sobre la cancha. Los textos largos duran más.
+// Con la pelota en juego el cartel ocupa la franja del marcador, así no tapa a nadie; con el juego parado cuelga justo debajo. Los textos largos duran más.
 function announce(title,sub=''){
  const el=$('#banner');el.firstElementChild.textContent=title;el.lastElementChild.textContent=sub
  el.classList.toggle('gol',/^¡Go/.test(title));el.classList.toggle('contra',/^Gol /.test(title))
+ el.classList.toggle('vivo',!!match&&started&&!wait&&!restart&&match.phase!=='penales'&&!/^(¡Go|Gol )/.test(title))
  el.classList.toggle('show',true);clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>el.classList.toggle('show',false),Math.min(2800,1500+sub.length*24))
 }
 // Opciones del juego en un solo lugar: las usan la pausa y la pantalla de Configuración.
 // lista: [valor, texto, qué cambia]. Las listas largas salen de cada módulo, así un estilo o una cancha nueva aparece sola.
 // Segundos de arco a arco a fondo y sin cansancio, en la cancha del partido o en la de 7 contra 7.
-const cruce=t=>Math.round(2400*flow()/pitch*(match?pitch:1.25)/(CONTROL.sprint*t.sprint)*10)/10
+const cruce=t=>{const n=match?format:7,L=match?pitch:defaultPitch(7);return Math.round(2400*flow()/pitch*L/(CONTROL.sprint*t.sprint*zancadaDe(n,L))*10)/10}
 const NIVELES=[[0,'No'],[.35,'Bajo'],[.7,'Medio'],[1,'Alto']],SINO=[[true,'Sí'],[false,'No']]
 const canchas=()=>typeof VENUES==='undefined'?[]:Array.isArray(VENUES)?VENUES.map((v,i)=>[v.id??i,v.name,v.lema||'']):Object.entries(VENUES).map(([k,v])=>[k,v.name,v.lema||''])
 const enPrevia=(i,ayuda)=>({val:()=>opts[i],set:v=>{opts[i]=v;Arranque.recordar(opts)},ayuda})
 const OPCIONES={
  cam:{t:'Cámara',lista:()=>[[3,'1 · Estable','Mantiene la altura y se acomoda para mostrarte compañeros.'],[4,'2 · Zoom','Se aleja en campo abierto, se acerca en el área y marca con flechas a los que no se ven.'],[1,'La de antes','La cámara de la versión 0.4.1.']],val:()=>lens.index,set:v=>selectShot(v)},
- tempo:{t:'Velocidad',lista:()=>TEMPOS.map((t,i)=>[i,t.name,'De arco a arco a fondo: unos '+String(cruce(t)).replace('.',',')+' segundos. Tocá Seguir para sentirla.']),val:()=>tempoIndex,set:v=>setTempo(v)},
+ tempo:{t:'Ritmo',lista:()=>TEMPOS.map((t,i)=>[i,t.name,'De arco a arco a fondo: unos '+String(cruce(t)).replace('.',',')+' segundos. Tocá Seguir para sentirlo.']).filter(([i])=>!TEMPOS[i].antes||i===prefs.tempo),val:()=>tempoIndex,set:v=>setTempo(v)},
  arco:{t:'Arco',lista:()=>ARCOS.map((a,i)=>[i,['Chico','Mediano','Grande','Justo'][i]||a.name,i===3?'Cada formato con el arco que le queda mejor.':a.n?'Mide de ancho lo que '+a.n+' jugadores de alto.':'El arco de la versión 0.4.1.'])},
- circulo:{t:'Círculo',lista:()=>CIRCULOS.map((a,i)=>[i,['Chico','Mediano','Grande'][i]||a.name,a.n?'El círculo central mide '+a.n+' jugadores. Solo cambia el dibujo.':'El círculo de la versión 0.4.1.'])},
+ circulo:{t:'Círculo',lista:()=>CIRCULOS.map((a,i)=>[i,['Chico','Mediano','Grande','Justo'][i]||a.name,a.largo?'Una quinta parte del largo, como en una cancha de verdad. Solo cambia el dibujo.':a.n?'El círculo central mide '+a.n+' jugadores. Solo cambia el dibujo.':'El círculo de la versión 0.4.1.'])},
  style:{t:'Jugadores',lista:()=>Object.entries(ESTILOS).map(([k,e])=>[k,e.name,k==='clasico'?'Los jugadores de siempre.':'Otro dibujo. Juegan exactamente igual.']),val:()=>ESTILOS[prefs.style]?prefs.style:'clasico'},
+ arte:{t:'Estilo',lista:()=>[['original','Original','El barrio de siempre.'],['clasico','Potrero Clásico','La ciudad deportiva ilustrada. Mismo club, mismas monedas y mismo progreso. Los partidos siguen igual por ahora.']],def:'original',set:v=>{setPref('arte',v);if(typeof Clasico!=='undefined')Clasico.roto=false}},
+ claLab:{t:'Laboratorio',lista:()=>[[false,'Guardado','Las herramientas para comparar dibujos no aparecen en el mapa.'],[true,'A mano','Suma el botón de la paleta en Potrero Clásico: cámaras, dibujo, terrenos, estadios, botones y letras. Solo cambia cómo se ve.']],def:false},
  venue:{t:'Cancha',lista:canchas,set:v=>{setPref('venue',v);setVenue(v)},val:()=>{const L=canchas();return L.some(c=>c[0]===prefs.venue)?prefs.venue:L[0]?.[0]}},
  mute:{t:'Sonido',lista:()=>[[false,'Sí','Se oye el partido y la tribuna.'],[true,'Silencio','No suena nada.']],val:()=>prefs.mute===true},
  volFx:{t:'Efectos',lista:()=>NIVELES,def:.7,ayuda:'Pelota, silbato, palos y red.'},
@@ -29,13 +32,13 @@ const OPCIONES={
  volUi:{t:'Botones',lista:()=>NIVELES,def:.35,ayuda:'El toque de los menús.'},
  quality:{t:'Calidad',lista:()=>[[0,'Automática','Se acomoda sola a lo que da tu teléfono.'],[1,'Alta','Más nítida. Puede calentar el teléfono.'],[3,'Liviana','Menos detalle, más batería.']],def:0},
  fps:{t:'Fluidez',lista:()=>[[0,'Automática','60 cuadros, y 30 parejos si el teléfono no llega.'],[60,'60','60 cuadros por segundo: lo más suave.'],[30,'30 estable','30 cuadros por segundo: parejo y con menos gasto.']],def:0},
- names:{t:'Nombre',lista:()=>SINO,ayuda:'El nombre de tu jugador debajo de él.'},
+ names:{t:'Nombre',lista:()=>SINO,ayuda:'El nombre aparece un momento cuando cambiás de jugador. Siempre está abajo, en su ficha.'},
  // El amistoso: se eligen en la previa, detrás de "Cambiar". Viven en opts y se recuerdan en este teléfono.
  formato:{t:'Formato',lista:()=>[[0,'5v5'],[1,'7v7'],[2,'9v9'],[3,'11v11']],...enPrevia(0,'Cuántos juegan de cada lado.')},
  nivel:{t:'Dificultad',lista:()=>['Principiante','Fácil','Normal','Difícil','Experto'].map((t,i)=>[i,t]),...enPrevia(1,'Cambia cómo piensa el rival. Más difícil paga más.')},
  duracion:{t:'Duración',lista:()=>DURATIONS.map((n,i)=>[i,n+' min']),...enPrevia(2,'Los dos tiempos juntos. Más largo paga más.')},
  tipo:{t:'Partido',lista:()=>[[0,'Amistoso'],[2,'Eliminatoria','Si empatan hay alargue y penales.']],...enPrevia(4,'Si empatan, queda empate.')},
- campo:{t:'Campo',lista:()=>[[0,'Justo'],[1,'Chico'],[2,'Mediano'],[3,'Grande']],...enPrevia(3,'Justo es el recomendado para cada formato.')},
+ campo:{t:'Campo',lista:()=>[[0,'Justo'],[1,'Chico'],[2,'Mediano'],[3,'Grande']],...enPrevia(3,'Justo es el recomendado. Chico es el de la versión anterior.')},
  ropa:{t:'Camiseta',lista:()=>[[0,'Titular'],[1,'Alternativa']],val:()=>awayKit,set:v=>{awayKit=v},ayuda:'Con cuál salís a la cancha.'},
  edge:{t:'Correr',lista:()=>[[true,'Con la palanca','Llevá la palanca hasta el borde para correr.'],[false,'Solo botón','Corrés únicamente con el botón Correr.']]}
 }
@@ -48,7 +51,7 @@ function fila(k,larga=false){
  const o=OPCIONES[k],L=o.lista();if(L.length<2)return ''
  return '<div class="fila'+(L.length>3&&L!==NIVELES?' ancha':'')+'" data-k="'+k+'"><span>'+o.t+'</span><div class="seg" role="group" aria-label="'+o.t+'" style="--n:'+L.length+'">'+L.map((x,i)=>'<button data-op="'+k+'" data-i="'+i+'" aria-pressed="'+(x[0]===valor(k))+'">'+x[1]+'</button>').join('')+'</div>'+(larga?'<small>'+explica(k)+'</small>':'')+'</div>'
 }
-const AYUDA='Con pelota: <b>Pase</b> corto va al pie y mantenido al espacio. <b>Gambeta</b> cambia el ritmo. <b>Pique</b> manda a correr al compañero señalado. <b>Remate</b>: soltalo antes de llenar la barra. Sin pelota: <b>Quite</b> de pie, <b>Barrida</b>, <b>Apoyo</b> llama a un compañero a marcar, cada 4 segundos y medio. Si errás varias barridas seguidas, tardan más en volver.'
+const AYUDA='Con pelota: <b>Pase</b> corto va al pie y mantenido al espacio. <b>Gambeta</b>: apuntá al costado libre justo antes de que te llegue el rival y salís con ventaja; si apuntás hacia él o la hacés tarde, la perdés. <b>Correr</b> te acelera a vos, el del anillo amarillo. <b>¡Picá!</b> manda a correr al compañero del anillo celeste. <b>Remate</b>: la palanca elige el palo; soltalo con la barra en verde. Sin pelota: <b>Quite</b> de pie, <b>Barrida</b>, <b>Despeje</b> la revienta lejos, <b>Apoyo</b> llama a un compañero a marcar, cada 4 segundos y medio. Si errás varias barridas seguidas, tardan más en volver.'
 let ultima=null,solapa='camara'
 function elegir(k,v){const o=OPCIONES[k];if(o.set)o.set(v);else setPref(k,v);if(k==='mute'||k.startsWith('vol')){Sonido.apply();if(k!=='mute')Sonido.probar(k)}}
 // Croquis a escala real de la cancha: arco y círculo se comparan aunque la jugada esté lejos de ellos.
@@ -166,11 +169,6 @@ function relevantRival(){
  if(rivalShown<0||rivalShown>=units.length||clock-rivalAt>.8||clock<rivalAt){const n=nearest(true);if(rivalShown<0||rivalShown>=units.length||distance(units[n],b)+30<distance(units[rivalShown],b)){rivalShown=n;rivalAt=clock}}
  return rivalShown
 }
-function portrait(id,u,kit,opts){
- const sign=(u.pid||u.name)+kit.join()+(opts.cap?1:0)+prefs.style;if(cache[id]===sign)return;cache[id]=sign
- const el=$('#'+id),g=el.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,112,112);g.translate(56,217);g.scale(1.95,1.95)
- avatar(g,{id:u.look,number:u.number,kit,ang:opts.ang,still:true,...opts})
-}
 function stamina(id,v){
  const w=Math.round(v*50)*2+'%';if(cache[id]===w)return;cache[id]=w
  const el=$('#'+id);el.style.width=w;el.className=v<.18?'out':v<.4?'low':''
@@ -178,6 +176,33 @@ function stamina(id,v){
 }
 // Una orden que no corresponde sacude el botón: el toque nunca queda sin respuesta.
 on('orden',({boton,estado})=>{if(estado!=='no')return;const el=$('#'+boton);el.classList.toggle('no',false);void el.offsetWidth;el.classList.toggle('no',true)})
+// Qué dice, qué dibuja y si sirve cada botón. nada: ahora no se puede y entonces no promete nada. otro: la orden es para un compañero.
+function boton(id,texto,i,nada=false,otro=false){
+ put(id,texto);const k='b_'+id,v=i+(nada?'/':'')+(otro?'*':'');if(cache[k]===v)return;cache[k]=v
+ const el=$('#'+id);el.setAttribute('data-i',i);el.setAttribute('aria-disabled',String(nada));el.classList.toggle('nada',nada);el.classList.toggle('otro',otro)
+}
+function botones(){
+ const pens=match?.phase==='penales',mia=esMia,R=pens?null:restart,K=pens?null:keeperBall,suyo=!!(R?.red||K?.i),mio=!suyo&&!!(R||K),seco=suyo||mio||!pens&&(wait>0||regreso>0)
+ // ¡Picá! lleva el número del compañero del anillo celeste: el mismo que lo tiene en la cancha.
+ const con=squad&&!pens&&!seco&&b.held,a=con?receiverHint():-1
+ boton('swap',con?a<0?'¡Picá!':'¡Picá '+(person(false,a)?.number??'')+'!':'Cambio',con?'pica':'cambio',seco||con&&a<0,!!con)
+ boton('slide',esGambeta()?'Gambeta':'Barrida',esGambeta()?'gambeta':'barrida',seco)
+ if(suyo){boton('pass','Quite','quite',true);boton('long','Apoyo','apoyo',true);boton('shot','Despeje','largo',true);return}
+ const corner=R?.type==='Córner'
+ boton('pass',mia||mio?'Pase':'Quite',mia||mio?'pase':'quite')
+ boton('long',corner?'Centro':mia||mio?'Largo':'Apoyo',mia||mio?'largo':'apoyo',false,!mia&&!mio)
+ // En un saque propio el botón grande también la manda larga: lo dice así. El arquero no patea al arco.
+ boton('shot',R?corner?'Centro':'Largo':mia||mio?'Remate':'Despeje',R||!mia&&!mio?'largo':'remate',!!(K&&!R))
+}
+// Cuando la gambeta no sale, el mismo renglón dice por qué, un instante y pocas veces por partido: así se aprende la regla jugando.
+const PORQUE={choca:'Apuntá al costado, no al rival',tarde:'Gambeta tarde',vista:'Ese lado ya lo vio',adivina:'Te la leyó: cambiá de lado'};let aviso={t:'',hasta:0,n:0,de:null}
+on('gambeta',({bien,causa})=>{if(bien||autopilot||observe||!PORQUE[causa])return;if(aviso.de!==match)aviso={n:0,de:match};if(aviso.n++>4)return;aviso.t=PORQUE[causa];aviso.hasta=clock+1.6})
+// Qué se cobró y de quién es, pegado al reloj.
+function estado(){
+ const A=aviso.de===match&&clock<aviso.hasta&&!restart&&!wait
+ const R=match?.phase!=='penales'&&!wait&&restart,t=A?aviso.t:R?(R.type==='Saque de arco'?'Saque':R.type)+(R.red?' rival':observe?' local':' tuyo'):'',v=t+(R&&!R.red)
+ if(cache.estado===v)return;cache.estado=v;const el=$('#estado');el.hidden=!t;el.textContent=t;el.classList.toggle('mio',!!R&&!R.red)
+}
 function hud(){
  apagarBotones()
  // El marcador late cuando cambia: el festejo está ahí y en la tribuna, no encima de la jugada.
@@ -185,31 +210,30 @@ function hud(){
  if(level||!squad){put('abbrA','VOS');put('abbrB',level?'CPU':'—');put('phase',lab?'Arqueros':level?'A 3':'Práctica');put('time',lab?gloves[1].state:'')}
  else{put('abbrA',observe?'LOC':homeAbbr());put('abbrB',foe.abbr);put('phase',match?phaseText():observe?'IA vs IA':format+' vs '+format);put('time',match&&match.phase!=='penales'?clockText():'')}
  const crest=game?game.crest+game.kit.join():'x'
- if(cache.crest!==crest+foe.id){cache.crest=crest+foe.id;$('#crestA').innerHTML=badge(game?.crest??0,homeKit());$('#crestB').innerHTML=escudoDe(foe,foe.kit)}
+ if(cache.crest!==crest+foe.id){cache.crest=crest+foe.id;const kb=$('#board').style;kb.setProperty?.('--ka',homeKit()[0].slice(0,7));kb.setProperty?.('--kb',foe.kit[0].slice(0,7));$('#crestA').innerHTML=badge(game?.crest??0,homeKit());$('#crestB').innerHTML=escudoDe(foe,foe.kit)}
  const show=squad&&!observe&&!lab
- if(cache.bar!==show){cache.bar=show;$('#bar').hidden=!show}
+ if(cache.bar!==show){cache.bar=show;$('#bar').hidden=$('#map').hidden=!show}
  if(show){
   const meUnit=units[selected],me=match?.phase==='penales'&&match.pens?.red?person(false,-1):person(false,selected)||{name:'Local '+(selected+2),number:selected+2,look:selected+1}
   if(cache.numA!==String(me.number))cache.nameA='';put('numA',String(me.number));fitName('nameA',me.name);stamina('staA',meUnit?.sta??1)
-  portrait('faceA',me,me.position==='ARQ'?keeperKit:homeKit(),{ang:.95,pattern:game?.pattern||0,crest:game?.crest||0,cap:me.number===game?.captain,keeper:me.position==='ARQ'})
   const ri=relevantRival(),him=person(true,ri)
   if(cache.numB!==String(him.number))cache.nameB='';put('numB',String(him.number));fitName('nameB',him.name);stamina('staB',units[ri]?.sta??1)
-  portrait('faceB',him,ri<0?keeperKit:foe.kit,{ang:Math.PI-.95,pattern:foe.pattern,crest:foe.crest,keeper:ri<0})
   if((cache.mapTick=(cache.mapTick||0)+1)%2===0)minimap()
  }
  const pens=match?.pens,sign=pens?pens.home.join()+'|'+pens.away.join():''
  if(cache.pens!==sign){cache.pens=sign;document.body.classList.toggle('pens',!!pens);$('#shootout').hidden=!pens;if(pens)$('#shootout').innerHTML=[['home',homeAbbr()],['away',foe.abbr]].map(([k,n])=>'<div><b>'+safeName(n)+'</b>'+Array.from({length:Math.max(5,pens[k].length)},(_,i)=>'<i class="'+(i<pens[k].length?pens[k][i]?'ok':'no':'')+'"></i>').join('')+'</div>').join('')}
- // Cada botón dice lo que va a hacer según quién tiene la pelota.
- const mia=!!b.held||!(enemy&&!botPass);put('swap',mia&&b.held?'Pique':'Cambio');put('slide',b.held?'Gambeta':'Barrida');put('pass',mia?'Pase':'Quite');put('long',mia?'Largo':'Apoyo');put('shot',mia?'Remate':'Quite')
+ botones();estado();if(!$('#trace').hidden)$('#trace').textContent=Carrera.texto()+' · '+trace.join(' · ')
  Arranque.tick()
- const cooling=cool>0&&!b.held;if(cache.cooling!==cooling){cache.cooling=cooling;$('#slide').classList.toggle('wait',cooling)}
+ const mia=esMia
+ // La barrida que se recupera y la gambeta recién hecha (la segunda seguida casi no sirve) se ven a media luz.
+ const cooling=b.held?clock-fintaEn<.85&&clock>=fintaEn:cool>0;if(cache.cooling!==cooling){cache.cooling=cooling;$('#slide').classList.toggle('wait',cooling)}
  // Sin pelota, Apoyo y Quite también avisan cuando todavía no sirven.
  const llama=!mia&&clock<apoyoEn;if(cache.llama!==llama){cache.llama=llama;$('#long').classList.toggle('wait',llama)}
  const traba=!mia&&trabado>clock;if(cache.traba!==traba){cache.traba=traba;for(const k of ['pass','shot'])$('#'+k).classList.toggle('wait',traba)}
 }
 function minimap(){
  const el=$('#map'),g=el.getContext('2d'),W=300,H=156,s=viewSign()
- g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.fillStyle='#0b4a3fe8';g.fillRect(0,0,W,H)
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.fillStyle='#0a3d38f2';g.fillRect(0,0,W,H)
  g.strokeStyle='#ffffff8c';g.lineWidth=3;g.strokeRect(6,6,W-12,H-12);g.beginPath();g.moveTo(W/2,6);g.lineTo(W/2,H-6);g.stroke()
  g.beginPath();g.ellipse(W/2,H/2,22,18,0,0,tau);g.stroke();for(const x of [6,W-44])g.strokeRect(x,H*.29,38,H*.42)
  const pin=(x,y,f,r,o='#071f2e')=>{g.beginPath();g.arc(6+(viewX(x)-180)*(W-12)/2400,6+(viewY(y)-210)*(H-12)/1140,r,0,tau);g.fillStyle=f;g.fill();g.lineWidth=2.5;g.strokeStyle=o;g.stroke()}

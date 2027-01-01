@@ -233,12 +233,15 @@ const CARRERA=['pj','min','goals','ast','shots','passes','good','rec','saves','c
 const blank=()=>Object.fromEntries(CARRERA.map(k=>[k,0]))
 function market(c,clubs=[]){
  const era=Math.floor(nat(c.played)/RULES.market),out=[],usado=new Set(),r=(...k)=>dice(c.uid,'mk',era,...k),pick=(l,...k)=>l[Math.floor(r(...k)*l.length)]
+ const caras=[]
  for(let i=0;i<6;i++){
   const m=i===0?60+Math.floor(r(i,'m')*6):i===1?66+Math.floor(r(i,'m')*8):64+Math.floor(r(i,'m')*13+reputation(c)/1000*7)
   const a=Math.floor(r(i,'a')*9)-4,z=Math.floor(r(i,'b')*7)-3,age=18+Math.floor(r(i,'e')*15)
   // Nadie repite nombre ni apellido en la misma pizarra.
   const otro=(l,k)=>{let j=Math.floor(r(i,k)*l.length);while(usado.has(l[j]))j=(j+1)%l.length;usado.add(l[j]);return l[j]}
-  const u={pid:'mk-'+era+'-'+i,name:otro(NAMES.first,'n')+' '+otro(NAMES.last,'l'),position:i===1?'ARQ':pick(['DEF','MED','DEL'],i,'p'),age,look:Math.floor(r(i,'k')*32),pace:m+a,shot:m-a+z,pass:m-z}
+  // Seis personas distintas: no se repite peinado con la misma piel, hay a lo sumo dos con el mismo peinado, y el 0 es de Milo.
+  const cara=n=>{let k=n;for(let j=0;j<32;j++){k=(n+j)%32;if(k&&!caras.some(z=>z%4===k%4&&(z%5===k%5||z%6===k%6))&&caras.filter(z=>z%4===k%4).length<2&&caras.at(-1)%4!==k%4)break}caras.push(k);return k}
+  const u={pid:'mk-'+era+'-'+i,name:otro(NAMES.first,'n')+' '+otro(NAMES.last,'l'),position:i===1?'ARQ':pick(['DEF','MED','DEL'],i,'p'),age,look:cara(Math.floor(r(i,'k')*32)),pace:m+a,shot:m-a+z,pass:m-z}
   u.potential=Math.min(94,Math.max(u.pace,m+Math.floor(r(i,'q')*(age<22?18:age<27?10:4))))
   if(!c.team.some(v=>v.pid===u.pid)&&!c.sold?.includes(u.pid))out.push({player:u,price:Math.max(100,up(worth(u)*RULES.ask*at(c,'vestuarios').deal)),from:clubs.length?pick(clubs,i,'c').id:null,days:RULES.market-nat(c.played)%RULES.market})
  }

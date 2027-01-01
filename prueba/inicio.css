@@ -1,6 +1,6 @@
 /* Pantalla de inicio: interfaz sobre el mapa del barrio. Vertical y horizontal tienen diseño propio. */
 #inicio{--l:max(10px,env(safe-area-inset-left));--r:max(10px,env(safe-area-inset-right));--t:max(10px,env(safe-area-inset-top));--b:max(10px,env(safe-area-inset-bottom));--ink:#1b2238;--navy:#12304a;--navy2:#0c2238;--gold:#ffcb40;--cream:#fff6dc;
- position:fixed;inset:0;z-index:40;overflow:hidden;background:#8fcb57;color:var(--cream);font:700 14px/1.2 system-ui,-apple-system,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+ position:fixed;inset:0;z-index:40;overflow:hidden;background:#a9cf74;color:var(--cream);font:700 14px/1.2 system-ui,-apple-system,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 #inicio *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #inicio button{font:inherit;color:inherit;margin:0;border:0;padding:0;background:none;cursor:pointer;min-width:44px;min-height:44px;letter-spacing:0;box-shadow:none;border-radius:0;max-width:none}
 #inicio button:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -30,20 +30,22 @@
 #inicio .ini-gear{width:48px;height:52px;display:grid;place-items:center}
 /* Señales del mapa */
 #inicio .ini-tag{position:absolute;left:0;top:0;display:grid;place-items:end center;padding:0;transition:opacity .2s;--dx:0px;filter:drop-shadow(0 2px 1px #1b223855)}
-.ini-tag>span{position:relative;isolation:isolate;display:flex;align-items:center;gap:7px;background:var(--cream);color:var(--ink);border:2.5px solid var(--ink);border-radius:13px;padding:4px 9px;min-height:38px;margin-bottom:8px;white-space:nowrap;text-align:left}
-.ini-tag>span:after{content:"";position:absolute;left:calc(50% + var(--dx));bottom:-8px;width:11px;height:11px;margin-left:-6px;z-index:-1;background:inherit;border:solid var(--ink);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
-.ini-tag b{font-weight:900;font-size:14px;line-height:1;letter-spacing:-.02em;display:block}
-.ini-tag.con>span{padding-right:21px}.ini-tag.lejos{opacity:0;pointer-events:none}
-.ini-tag small{font-size:12px;line-height:1;color:#46607a;display:block;margin-top:3px}
-.ini-up{position:absolute;right:-11px;top:-13px;width:26px;height:26px;border-radius:50%;background:#45c768;border:2.5px solid var(--ink);display:grid;place-items:center;animation:ini-salto 1.5s ease-in-out infinite;z-index:1}
-.ini-up svg{width:14px;height:14px}
-@keyframes ini-salto{0%,60%,100%{transform:none}30%{transform:translateY(-5px)}}
-.ini-tag.valla>span{padding:0 5px;margin:0;min-width:40px;height:26px;min-height:0;justify-content:center;border-radius:9px;gap:3px;letter-spacing:-.03em}
-.ini-tag.valla>span:after{bottom:auto;top:-7px;width:9px;height:9px;margin-left:-5px;transform:rotate(225deg)}
-.ini-tag.valla svg{width:15px;height:15px}.ini-tag.vence>span{background:#ff9b3d}
-.ini-tag.libre>span{background:var(--gold);width:30px;min-width:0;height:30px;border-radius:50%}
-.ini-tag.cerrada>span{background:#cfd6dc}
-@media(orientation:portrait){.ini-tag.baja>span{margin:8px 0 0}.ini-tag.baja>span:after{bottom:auto;top:-8px;transform:rotate(225deg)}}
+.ini-tag>span{position:relative;isolation:isolate;display:flex;align-items:center;gap:6px;background:#1c3354;color:#fff;border:0;border-radius:5px;box-shadow:inset 0 0 0 1.5px #1c3354,inset 0 0 0 2.5px #ffffffb0;padding:0 10px;min-height:27px;margin-bottom:6px;white-space:nowrap;text-align:left}
+.ini-tag>span:after{content:"";position:absolute;left:calc(50% + var(--dx));bottom:-5px;margin-left:-5px;border:solid transparent;border-width:6px 5px 0;border-top-color:#1c3354}
+.ini-tag b{font-weight:800;font-size:13px;line-height:1;letter-spacing:.005em;display:block}
+.ini-tag.con>span{padding-right:22px}.ini-tag.lejos{opacity:0;pointer-events:none}
+.ini-up{position:absolute;right:-8px;top:50%;width:24px;height:24px;margin-top:-12px;border-radius:50%;background:#3fbf62;border:2px solid #fff;display:grid;place-items:center;z-index:1}
+.ini-up svg{width:12px;height:12px}
+.ini-tag.valla>span{padding:0 6px;margin:0;min-width:36px;height:24px;min-height:0;justify-content:center;gap:3px;letter-spacing:-.03em;box-shadow:none}
+.ini-tag.valla>span:after{bottom:auto;top:-5px;border-width:0 5px 6px;border-color:transparent transparent #1c3354}
+.ini-tag.valla svg{width:13px;height:13px}.ini-tag.vence>span{background:#c8501f}.ini-tag.vence>span:after{border-bottom-color:#c8501f}
+.ini-tag.libre>span{background:var(--gold);width:26px;min-width:0;height:26px;padding:0;border-radius:50%;box-shadow:0 0 0 1.5px var(--ink)}.ini-tag.libre>span:after{display:none}
+@media(orientation:portrait){.ini-tag.baja{place-items:start center}.ini-tag.baja>span{margin:6px 0 0}.ini-tag.baja>span:after{bottom:auto;top:-5px;border-width:0 5px 6px;border-color:transparent transparent #1c3354}}
+/* Volver a la cancha, cuando el paseo la dejó fuera de la vista, y la guía de la primera vez */
+#inicio .ini-volver{position:absolute;z-index:2;display:flex;align-items:center;gap:7px;height:44px;padding:0 14px 0 8px;border-radius:22px;background:var(--cream);color:var(--ink);font-weight:800;font-size:14px;box-shadow:0 2px 0 var(--ink),0 0 0 2px var(--ink)}#inicio .ini-volver[hidden]{display:none}.ini-volver svg{width:26px;height:26px}
+.ini-guia{position:absolute;z-index:2;left:50%;transform:translateX(-50%);background:#1b2238cc;color:#fff;font-size:13px;font-weight:700;line-height:1;border-radius:16px;padding:9px 14px;white-space:nowrap;opacity:0;transition:opacity .4s;pointer-events:none}.ini-guia.on{opacity:1}.ini-open .ini-guia{opacity:0}
+@media(orientation:portrait){#inicio .ini-volver{right:var(--r);bottom:calc(var(--b) + 186px)}.ini-guia{bottom:calc(var(--b) + 190px)}}
+@media(orientation:landscape){#inicio .ini-volver{right:var(--r);bottom:calc(var(--b) + 82px)}.ini-guia{left:calc(var(--l) + 130px);bottom:calc(var(--b) + 8px)}}
 .ini-tag:active>span,.ini-pin:active>span,#inicio .btn:active{transform:translateY(2px)}
 .ini-open .ini-tag{opacity:0;pointer-events:none}
 /* Menú y botón de jugar */
@@ -76,7 +78,7 @@
 .ini-pin>span{position:relative;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:2.5px solid var(--ink);background:var(--cream);color:var(--ink);font-weight:900;font-size:16px;line-height:1}
 .ini-pin.tope>span{background:#a8e05a}
 .ini-pin.on>span{width:42px;height:42px;background:var(--gold);font-size:20px;box-shadow:0 0 0 3px #fff}
-.ini-pin .ini-up{width:20px;height:20px;right:-8px;top:-9px;border-width:2px;animation:none}.ini-pin .ini-up svg{width:10px;height:10px}
+.ini-pin .ini-up{width:20px;height:20px;right:-8px;top:-9px;margin:0}.ini-pin .ini-up svg{width:10px;height:10px}
 #inicio:not(.ini-obra) .ini-pin{opacity:0;pointer-events:none}
 .ini-hint{position:absolute;z-index:3;right:var(--r);top:calc(var(--t) + 6px);background:var(--ink);color:#ffe08a;font-size:13px;font-weight:900;border-radius:10px;padding:8px 11px;line-height:1;opacity:0;transition:opacity .2s;pointer-events:none}.ini-obra .ini-hint{opacity:1}
 .ini-pic{position:relative;flex:1 1 auto;min-height:96px;border:2.5px solid var(--ink);border-radius:15px;overflow:hidden;background:#a9e0ee}
@@ -139,4 +141,4 @@
 @media(orientation:landscape){#inicio .ini-club b{-webkit-line-clamp:1;font-size:15px}#inicio .ini-club.larga b{font-size:14px!important;letter-spacing:-.04em;-webkit-line-clamp:1!important}}
 @media(orientation:landscape) and (max-width:760px){.ini-xp{width:44px}#inicio .ini-club{max-width:190px}#inicio .ini-club.larga b{font-size:12px!important;line-height:1.1;-webkit-line-clamp:2!important}.ini-club.larga small{margin-top:1px;line-height:1.1}#inicio .ini-money{gap:8px;padding:0 9px 0 5px;font-size:14px}.ini-money svg{width:22px;height:22px}.ini-side{width:172px}#inicio .ini-dock .btn{height:46px;font-size:14px}.ini-side,.ini-dock{gap:7px}#inicio .go{min-width:118px}#inicio .go b{font-size:23px}.ini-go{width:min(376px,57%)}}
 @media(orientation:landscape) and (min-height:600px){#inicio .ini-club{max-width:290px}#inicio .ini-dock .btn{height:60px;font-size:17px}.ini-side{width:190px}.ini-pic{max-height:380px}}
-@media(prefers-reduced-motion:reduce){.ini-map,.ini-up{animation:none}.ini-panel,.ini-dock,.ini-side,.ini-go{transition:none}}
+@media(prefers-reduced-motion:reduce){.ini-map{animation:none}.ini-panel,.ini-dock,.ini-side,.ini-go{transition:none}}

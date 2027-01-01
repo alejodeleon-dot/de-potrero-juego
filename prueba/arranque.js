@@ -26,10 +26,10 @@ const conPase=()=>receiverFor(false,aim())>=0
 const PISTAS=[
  {id:'mover',b:'pad',t:'Movete con la <u>palanca</u>',max:2,si:()=>true},
  {id:'remate',b:'shot',t:'Mantené <u>Remate</u> y soltá',max:5,si:()=>b.held&&p.x>2580-bodyH()*4.2&&Math.abs(p.y-780)/axis()<bodyH()*3.4},
- {id:'gambeta',b:'slide',t:'Tocá <u>Gambeta</u> y pasalo',max:4,si:()=>{if(!b.held||!sabe('pase'))return false;const d=aRival();return d<2&&d>.5}},
+ {id:'gambeta',b:'slide',t:'Apuntá al costado y <u>Gambeta</u>',max:4,si:()=>{if(!b.held||!sabe('pase'))return false;const d=aRival();return d<2&&d>.5}},
  {id:'barrida',b:'slide',t:'Tocá <u>Barrida</u> y sacásela',max:4,si:()=>enemy&&!botPass&&owner>=0&&cool<=0&&slide<=0&&rise<=0&&distance(units[owner],p)<bodyH()*1.9},
  {id:'pase',b:'pass',t:'Tocá <u>Pase</u> al compañero',max:5,si:()=>b.held&&conPase()},
- {id:'pique',b:'swap',t:'Tocá <u>Pique</u>: se desmarca',max:4,firme:.7,despues:true,si:()=>b.held&&sabe('pase')&&p.x<2050&&aRival()>1.8&&conPase()}]
+ {id:'pique',b:'swap',t:'Tocá <u>¡Picá!</u>: corre el celeste',max:4,firme:.7,despues:true,si:()=>b.held&&sabe('pase')&&p.x<2050&&aRival()>1.8&&conPase()}]
 const VISTA=2.2 // segundos mínimos a la vista: lo que se tarda en leer una línea y mirar el botón
 let E=leerClave(CLAVE),viva=false,hoy=PISTAS,nace=0,firmes={},ahora=null,veces={},callado={},hasta=0,bien=0,palanca=0,antes=0,escrito=''
 if(!Array.isArray(E.hechas))E.hechas=[]
