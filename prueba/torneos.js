@@ -284,6 +284,11 @@ const VISTAS={
  },
  previa(){
   const p=proximo(C),f=p.rival,c=copaDe(p.copa),kit=kitContra(f,palettes[C.colors[0]],C.patterns[0]),u=f.players[f.fig[0]],l=leer(f.style)
+  if(typeof FIG!=='undefined'&&FIG.activo()){
+   const d={titulo:p.clasico?'El clásico':p.revancha?'La revancha':['Octavos','Cuartos','Semifinal','La final'][p.ronda],sub:c.name+' · '+p.format+' contra '+p.format+' · '+p.minutes+' min',yo:yoPrevia(palettes[C.colors[0]],C.patterns[0],p.format),el:elPrevia(f,kit,p.format,p.nivel),
+    cancha:{nombre:p.sede,img:'',dibujo:trofeo(c.id),datos:[['Se esperan',Previa.mil(p.gente),'personas'],['Copa',c.trophy.replace(/^./,x=>x.toUpperCase()),'']]},nota:(p.ronda<3?'Si ganás, pasás '+RONDAS[p.ronda].pase+'.':'Si ganás, '+c.trophy+' es tuya.')+(p.extra?' Empate: alargue y penales.':' Empate: penales.'),botones:cartelito('jugar','¡A la cancha!','go')}
+   pintar(Previa.html(d),c.id,'previa','cuadro',c.name);hub.className+=' ilustrada';moverPrevia(d);return
+  }
   pintar('<div class="cartel"><p class="cabeza2">'+p.sede+' · '+p.format+' contra '+p.format+' · '+p.minutes+' minutos</p><h2>'+(p.clasico?'El clásico':p.revancha?'La revancha':['Octavos','Cuartos','Semifinal','La final'][p.ronda])+'</h2>'
    +'<div class="contra"><div>'+escudo(YO)+'<b>'+limpio(C.name)+'</b></div><em>vs</em><div>'+escudoDe(f)+'<b>'+f.name+'</b></div></div><p class="lema">'+f.lema+'. <span>'+f.barrio+'</span></p>'
    +'<div class="ficha"><canvas id="figura" width="300" role="img" aria-label="'+u.name+'"></canvas><p><small>Su figura</small><b>'+u.number+' · '+u.name+'</b>'+f.fig[1][0].toUpperCase()+f.fig[1].slice(1)+'.</p></div>'

@@ -145,6 +145,7 @@ const CARAS=new Map()
 function retrato(cv,u,o={}){
  const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return
  const d=Math.min(2,self.devicePixelRatio||1);cv.width=Math.round(w*d);cv.height=Math.round(h*d);const g=cv.getContext('2d'),z=w*d/112
+ if(FIG.activo())return FIG.retrato(cv,FIG.vestido(u,{kit:o.kit||kit(),pattern:o.pattern??S.c.patterns[0],crest:o.crest??S.c.crest,emblema:o.emblema,capitan:!!o.cap,botin:o.botin}),{encuadre:o.entero?'entero':h<72?'chico':'busto',vista:o.ang<-1?'espalda':'tres',ancho:290})
  const op={id:u.look,number:u.number||0,kit:u.position==='ARQ'?keeperKit:o.kit||kit(),pattern:u.position==='ARQ'?3:o.pattern??S.c.patterns[0],crest:o.crest??S.c.crest,cap:!!o.cap,keeper:u.position==='ARQ',still:true,ang:o.ang??.95,...(o.mas||{})}
  const clave=JSON.stringify([op,cv.width,cv.height,!!o.entero,prefs.style,typeof PUESTO!=='undefined'?PUESTO:0]),lista=CARAS.get(clave);if(lista){CARAS.delete(clave);CARAS.set(clave,lista);g.drawImage(lista,0,0);return}
  if(o.entero){const s=h*d/138;g.translate(w*d/2,h*d-11*s);g.scale(s,s)}else{g.translate(w*d/2,216*z);g.scale(1.95*z,1.95*z)}
@@ -192,7 +193,7 @@ function pintar(){
  const G=gente(),caras=hub.querySelectorAll('#oficina [data-cara]')
  for(const cv of caras){const x=G.get(cv.dataset.cara)||(S.hoja?.u?.pid===cv.dataset.cara?{u:S.hoja.u,mio:true}:null);if(!x)continue
   const f=!x.mio&&x.o?.from?clubes().find(q=>q.id===x.o.from):null
-  retrato(cv,x.u,{entero:cv.classList.contains('entero'),cap:x.mio&&x.u.number===S.c.captain,...(f?{kit:f.kit,pattern:f.pattern,crest:f.crest}:!x.mio?{kit:['#6b7a90','#fff6dc'],pattern:3}:{})})}
+  retrato(cv,x.u,{entero:cv.classList.contains('entero'),cap:x.mio&&x.u.number===S.c.captain,botin:x.mio&&PUESTO.boots||undefined,...(f?{kit:f.kit,pattern:f.pattern,crest:f.crest,emblema:f.emb}:!x.mio?{kit:['#6b7a90','#fff6dc'],pattern:3}:{})})}
  if(typeof Barrio!=='undefined')for(const cv of hub.querySelectorAll('#oficina [data-marca]'))Barrio.logo(cv,cv.dataset.marca,self.devicePixelRatio||1)
  if(S.p==='tienda')escenario()
  if(S.p==='resumen')contar()

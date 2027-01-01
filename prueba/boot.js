@@ -50,3 +50,5 @@ function frame(now){
 loadPrefs();lens.index=prefs.cam;setVenue(prefs.venue)
 center();tally();start()
 requestAnimationFrame(frame)
+// Enlace directo al laboratorio de futbolistas: termina en #futbolistas.
+if(typeof location!=='undefined'&&location.hash==='#futbolistas'&&typeof LabFut!=='undefined')laboratorioFutbolistas()

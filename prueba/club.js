@@ -27,8 +27,9 @@ const stat=(k,v)=>'<div class="stat"><span>'+k+'</span><b>'+v+'</b></div>'
 function badge(id,kit){
  return '<svg class="shield" viewBox="0 0 72 80" role="img" aria-label="'+['Rayo','Estrella','V'][id]+'"><path d="M4 7L36 1 68 7V39Q66 64 36 77Q6 64 4 39Z" fill="'+kit[0]+'" stroke="#ffd266" stroke-width="4"/><path fill="'+kit[1]+'" d="'+['M34 14H52L39 32H53L25 61L32 41H19Z','M36 12L43 28L60 30L47 42L51 59L36 50L21 59L25 42L12 30L29 28Z','M12 21L36 38L60 21V35L36 54L12 35Z'][id]+'"/></svg>'
 }
-function paint(target,u,kit,pattern,cap=false,crest=0,ang=.95){
+function paint(target,u,kit,pattern,cap=false,crest=0,ang=.95,emblema){
  let g=target.getContext('2d'),z=target.width/112
+ if(FIG.activo()){target.height=Math.round(z*123);FIG.cuadra(g,target.width,target.height,FIG.vestido(u,{kit,pattern,crest,emblema,capitan:cap,botin:cap&&PUESTO.boots||undefined}),{vista:ang<-1?'espalda':'tres'});return}
  target.height=Math.round(z*123);g.translate(target.width*.5,z*114);g.scale(z*.9,z*.9)
  avatar(g,{id:u.look,number:u.number,kit,pattern,cap,crest,still:true,ang})
 }
@@ -132,7 +133,12 @@ const estadoInicio=()=>({club,offers:Object.fromEntries(ECON.WORKS.map(k=>[k,ECO
 function jugar(){const i=resumeInfo();if(i&&!i.quick)savedAction('seguir');else if(hayCopas()&&Torneos.proximo(club))copas('previa');else pre()}
 let jugarDeCopa=null
 function copas(vista=''){if(!hayCopas())return pre();cerrarInicio();Torneos.pantalla(club,{jugar:p=>{jugarDeCopa=p;begin(false);jugarDeCopa=null},volver:'home',guardar:()=>persist()},vista)}
-const ACCIONES={play(){jugar()},matches(){pre()},cups(){copas()},training(){oficina('entrenamiento')},squad(){oficina('plantel')},market(){oficina('fichajes')},shop(){oficina('tienda')},museum(){oficina('logros')},fallo(){home();Oficina.aviso('No se pudo abrir la ciudad. Seguís con el estilo Original.')},settings(){settingsFrom='home';settings()},
+// El laboratorio de futbolistas mira el plantel pero no lo toca: recibe copias ya vestidas.
+function laboratorioFutbolistas(){
+ const c=club,k=c&&palettes[c.colors[0]],de={ARQ:'Arquero',DEF:'Defensor',MED:'Mediocampista',DEL:'Delantero'}
+ LabFut.open({jugadores:c?c.team.map(u=>({id:'c:'+u.pid,n:u.name,s:de[u.position]||'',ap:FIG.vestido(u,{kit:k,pattern:c.patterns[0],crest:c.crest,capitan:u.number===c.captain})})):[]})
+}
+const ACCIONES={play(){jugar()},matches(){pre()},cups(){copas()},training(){oficina('entrenamiento')},squad(){oficina('plantel')},market(){oficina('fichajes')},shop(){oficina('tienda')},museum(){oficina('logros')},futbolistas(){laboratorioFutbolistas()},fallo(){home();Oficina.aviso('No se pudo abrir la ciudad. Seguís con el estilo Original.')},settings(){settingsFrom='home';settings()},
  // El laboratorio visual solo toca estas preferencias de dibujo: nunca el club.
  gusto(k,v){if(['claCam','claRen','claBot','claLet'].includes(k)){setPref(k,v);return estadoInicio()}},
  sponsor(i){oficina('patrocinadores',{valla:i})},
@@ -157,6 +163,7 @@ const resumenPrevia=()=>[[5,7,9,11][opts[0]]+' contra '+[5,7,9,11][opts[0]],eleg
 function pre(tablero=false){
  if(pendingCourse())return resumePage() // primero se sigue o se cierra el que quedó empezado
  const f=setFoe(rivalDelBarrio().id),kit=palettes[club.colors[awayKit]],u=f.players[f.fig[0]],suya=kitContra(f,kit,club.patterns[awayKit]),cl=Arranque.esClasico(f)
+ if(FIG.activo())return preIlustrada(f,kit,suya,cl,tablero)
  page('<div class="copas previa amistoso"><div class="cartel"><p class="cabeza2">'+(cl?'Contra los vecinos de siempre':'Partido de barrio')+' · en tu cancha</p><h2>'+(cl?'El clásico':['Amistoso','Por los puntos','Mano a mano'][opts[4]])+'</h2>'
   +'<div class="contra"><div><span class="mi">'+badge(club.crest,kit)+'</span><b>'+safe(club.name)+'</b></div><em>vs</em><div>'+escudoDe(f,suya)+'<b>'+f.name+'</b></div></div>'
   +'<p class="lema">'+f.lema+'. <span>'+f.barrio+'</span></p>'
@@ -165,6 +172,25 @@ function pre(tablero=false){
   +'<div class="pie"><div class="eleccion"><p>'+resumenPrevia()+'</p>'+btn('cambiar','Cambiar')+'</div>'+btn('begin','Salir a la cancha','go')+'</div>'
   +(tablero?'<div class="tablero" role="dialog" aria-label="Opciones del partido"><div class="caja"><div class="opciones">'+EN_PREVIA.map(k=>fila(k)).join('')+'</div>'+btn('listo','Listo','go')+'</div></div>':'')+'</div>','home')
  hub.className='copa muro-potrero v-previa';Torneos.cabecera('Partido','','',club);paint($('#figura'),u,suya,f.pattern,false,f.crest)
+}
+// La misma previa, con la dirección Potrero Clásico: capitanes ilustrados, comparación y tu cancha con sus números reales.
+const capitanDe=L=>L.find(u=>u.number===club.captain)||L[0],yoPrevia=(kit,pattern,n)=>{const L=lineupFor(n);return {nombre:club.name,escudo:badge(club.crest,kit),kit,pattern,crest:club.crest,capitan:capitanDe(club.team),rol:'Tu capitán',cambia:true,gesto:'seguro',botin:Oficina.vestir(club).boots||undefined,v:Previa.propio(L)}}
+const elPrevia=(f,kit,n,nivel)=>({nombre:f.name,escudo:escudoDe(f,kit),kit,pattern:f.pattern,crest:f.crest,emblema:f.emb,capitan:f.players[f.fig[0]],rol:'Su figura',gesto:f.style.press>.6?'enojoLeve':'competitivo',v:Previa.rival(f,n,nivel)})
+const estadioPropio=()=>typeof Ciudad2Arte==='undefined'?'':Ciudad2Arte['35c_v_estadio_'+Clasico.etapa(club.ground)]||''
+function preIlustrada(f,kit,suya,cl,tablero){
+ const n=[5,7,9,11][opts[0]],x={nivel:f.nivel,tired:ECON.friendliesInARow(club)},lugares=ECON.effects(club).seats,gente=ECON.attendance(club,x),etapa=Clasico.etapa(club.ground)
+ const d={titulo:cl?'El clásico':['Amistoso','Por los puntos','Mano a mano'][opts[4]],sub:resumenPrevia(),yo:yoPrevia(kit,club.patterns[awayKit],n),el:elPrevia(f,suya,n),
+  cancha:{nombre:'En la cancha de '+safe(club.name),img:estadioPropio(),datos:[['Lugares',Previa.mil(lugares),Clasico.ETAPAS[etapa]],['Se esperan',Previa.mil(gente),Math.round(gente/lugares*100)+' %'],...(cobro(f,1)===cobro(f,-1)?[['Es el debut',Previa.mil(cobro(f,1)),'monedas']]:[['Si ganás, unas',Previa.mil(cobro(f,1)),'monedas'],['Empate o derrota',Previa.mil(cobro(f,0))+' o '+Previa.mil(cobro(f,-1))]])]},
+  nota:f.lema+' · '+Arranque.mano(club,f),botones:btn('cambiar','Cambiar')+btn('begin','¡A la cancha!','go')}
+ page('<div class="copas previa amistoso">'+Previa.html(d)+(tablero?'<div class="tablero" role="dialog" aria-label="Opciones del partido"><div class="caja"><div class="opciones">'+EN_PREVIA.map(k=>fila(k)).join('')+'</div>'+btn('listo','Listo','go')+'</div></div>':'')+'</div>','home')
+ hub.className='copa muro-potrero v-previa ilustrada';Torneos.cabecera('Partido','','',club);moverPrevia(d)
+}
+// Pinta la previa y deja cambiar de capitán con las flechas: es la misma cinta que se elige en el plantel.
+function moverPrevia(d){
+ const r=hub.querySelector('.pv');if(!r)return;Previa.pinta(r,d)
+ r.addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(!b)return
+  const L=club.team,i=L.findIndex(u=>u.number===club.captain),u=L[(i+ +b.dataset.pv+L.length)%L.length];club.captain=u.number;persist();d.yo.capitan=u
+  r.querySelector('.pv-jug.yo figcaption b').textContent=u.number+' · '+u.name;r.querySelector('[data-lado=yo]').setAttribute('aria-label',u.name);Previa.pinta(r,d)})
 }
 // Lo que llevan puesto y cómo llegan: el cansancio sale de economy.js. En el partido rápido están todos enteros.
 function ponerse(fast){
