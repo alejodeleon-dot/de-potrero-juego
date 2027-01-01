@@ -70,12 +70,12 @@ function premiosDeCopa(c,season){
  if(gn>=3)out.push(['goleador',gp]);if(fn>=2)out.push(['mejor',fp]);if(arq&&M.filter(m=>!m.away).length>=2)out.push(['arquero',arq])
  return out.filter(([,p])=>c.team.some(u=>u.pid===p))
 }
-// d: {id,kind,format,skill,minutes,goals,away,won,pens,foe:{abbr,name,nivel},xi:[pid],players:{pid:planilla},jugados,events,acts,cuts,momentos,copa:{id,season,round}|null,last:{posesión, planilla y goles}}
+// d: {id,kind,format,skill,minutes,goals,away,won,pens,foe:{abbr,name,nivel},xi:[pid],players:{pid:planilla},jugados,events,acts,cuts,momentos,copa:{id,season,round,third}|null,last:{posesión, planilla y goles}}
 function cerrar(c,d){
  if(c.history.includes(d.id))return {ok:false,club:c}
  const keeper=d.xi[0],x={id:d.id,kind:d.kind,minutes:d.minutes,skill:d.skill,goals:d.goals,away:d.away,won:d.won,nivel:d.foe.nivel||0,xi:d.xi,keeper,players:d.players}
  if(Number.isFinite(d.acts))x.acts=d.acts
- if(d.copa)Object.assign(x,{cup:d.copa.id,season:d.copa.season,round:d.copa.round})
+ if(d.copa)Object.assign(x,{cup:d.copa.id,season:d.copa.season,round:d.copa.round,...(d.copa.third?{third:true}:{})})
  const r=ECON.applyMatch(c,x);if(!r.ok)return {ok:false,club:c}
  const fig=r.figure||figuraDe(x);let k=r.club
  k={...k,played:c.played+1,history:[...c.history,d.id].slice(-HISTORY_KEPT),trophies:{...c.trophies},shop:{...c.shop,owned:[...(c.shop?.owned||[])]},
@@ -102,7 +102,7 @@ function liquidar(c,g){
  const M=g.match||match,won=M?.winner?(M.winner==='home'?1:-1):Math.sign(goals-away),copaId=M?.copa||null
  return cerrar(c,{id:g.id,at:Date.now(),kind:M?.kind||'Amistoso',format,skill,minutes:(M?.total||240)/60,goals,away,won,pens:M?.shootout?[M.shootout.h,M.shootout.a]:null,foe:{abbr:foe.abbr,name:foe.name,nivel:foe.nivel},
   xi:g.team.map(u=>u.pid),players:M?.players||{},jugados:M?.period==='sup2'?120:90,acts:typeof autopilot!=='undefined'&&autopilot?undefined:g.acts,cuts:g.cuts||0,momentos:M&&typeof Momentos!=='undefined'?Momentos.lista(M):[],
-  copa:copaId?{id:copaId,season:M.season||g.id.replace(/-\d+$/,''),round:M.ronda||0}:null,
+  copa:copaId?{id:copaId,season:M.season||g.id.replace(/-\d+$/,''),round:M.ronda||0,third:!!M.tercero}:null,
   events:(M?.events||[]).filter(e=>e.type==='goal').map(e=>({min:e.min,red:e.red,own:!!e.own,pid:e.pid,assist:e.assist||null})),
   last:{scorers:g.scorers||[],pos:M?possession(M):50,passes:M?M.home.passes:g.passes,good:M?M.home.good:Math.min(g.good,g.passes),shots:M?M.home.shots:g.shots,list:M?goalList(M):[],total:M?totals(M):null}}).club
 }
@@ -145,7 +145,7 @@ const CARAS=new Map()
 function retrato(cv,u,o={}){
  const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return
  const d=Math.min(2,self.devicePixelRatio||1);cv.width=Math.round(w*d);cv.height=Math.round(h*d);const g=cv.getContext('2d'),z=w*d/112
- if(FIG.activo())return FIG.retrato(cv,Identidad.viste(u,{...(o.kit?{}:Identidad.puesto(S.c,0)),...(o.kit?{kit:o.kit}:{}),pattern:o.pattern??Identidad.patron(S.c,0),crest:o.crest??S.c.crest,emblema:o.emblema,capitan:!!o.cap,botin:o.botin}),{encuadre:o.entero?'entero':h<72?'chico':'busto',vista:o.ang<-1?'espalda':'tres',ancho:290})
+ if(FIG.activo())return FIG.retrato(cv,Identidad.viste(u,{...(o.kit?{}:Identidad.puesto(S.c,0)),...(o.kit?{kit:o.kit}:{}),pattern:o.pattern??Identidad.patron(S.c,0),crest:o.crest??S.c.crest,emblema:o.emblema,capitan:!!o.cap,botin:o.botin}),{encuadre:o.entero?'entero':h<72?'chico':'busto',vista:o.ang<-1?'espalda':'tres',ancho:o.entero?335:290})
  const op={id:u.look,number:u.number||0,kit:u.position==='ARQ'?keeperKit:o.kit||kit(),pattern:u.position==='ARQ'?3:o.pattern??Identidad.patron(S.c,0),crest:o.crest??S.c.crest,cap:!!o.cap,keeper:u.position==='ARQ',still:true,ang:o.ang??.95,...(o.mas||{})}
  const clave=JSON.stringify([op,cv.width,cv.height,!!o.entero,prefs.style,typeof PUESTO!=='undefined'?PUESTO:0]),lista=CARAS.get(clave);if(lista){CARAS.delete(clave);CARAS.set(clave,lista);g.drawImage(lista,0,0);return}
  if(o.entero){const s=h*d/138;g.translate(w*d/2,h*d-11*s);g.scale(s,s)}else{g.translate(w*d/2,216*z);g.scale(1.95*z,1.95*z)}
@@ -175,17 +175,25 @@ function abrir(p,c,a={}){
 const cara=(u,cl='')=>'<canvas class="of-cara '+cl+'" data-cara="'+esc(u.pid)+'" aria-hidden="true"></canvas>'
 const barra=(n,cl='',tope=100)=>'<i class="of-barra '+cl+'"><u style="width:'+Math.max(0,Math.min(100,n/tope*100)).toFixed(1)+'%"></u></i>'
 const energia=u=>{const e=ECON.energyOf(u);return '<span class="of-ener '+(e>=80?'':e>=60?'media':'baja')+'" role="img" aria-label="Energía '+e+' de 100">'+barra(e)+'</span>'}
+// Lo que usan las pantallas de Potrero Clásico (oficina_clasico.js). S.c siempre es el club guardado.
+const API={get c(){return S.c},get s(){return S},get a(){return S.a},Q:s=>Q(s),aplicar:(...x)=>aplicar(...x),dibujar:(...x)=>dibujar(...x),tostada:(...x)=>tostada(...x),hoja:(k,o)=>abreHoja(k,o),cierra:()=>cierra(),retrato:(...x)=>retrato(...x),cara:(...x)=>cara(...x),pelota:(...x)=>pelota(...x),gente:()=>gente(),clubes:()=>clubes(),equipo:(...x)=>equipo(...x),once:(...x)=>once(...x),cambia:(...x)=>cambia(...x),entra:(...x)=>entra(...x),flojo:(...x)=>flojo(...x),juicio:(...x)=>juicio(...x),alcanza:(...x)=>alcanza(...x),falta:(...x)=>falta(...x),ordenar:(...x)=>ordenar(...x),colores:(...x)=>colores(...x),dotes:(...x)=>DOTES(...x),kit:()=>kit(),vestir:(...x)=>vestir(...x),puestoDe:(...x)=>puestoDe(...x),PUESTO_DE,SLOT,USA}
+const propia=()=>typeof OficinaCla!=='undefined'&&mapaClasico()&&OficinaCla.tiene(S.p)
+// El resumen del partido en Potrero Clásico es de resultado_clasico.js.
+const finCla=()=>S.p==='resumen'&&typeof ResultadoCla!=='undefined'&&mapaClasico()
+const escuchar=()=>{if(!oye){oye=true;hub.addEventListener('click',toque);hub.addEventListener('pointerdown',agarra);addEventListener('resize',()=>{clearTimeout(tostT.r);tostT={r:setTimeout(()=>{if(hub.querySelector('#oficina'))propia()||finCla()?dibujar():pintar()},120)}})}}
 function dibujar(misma=true){
+ if(propia()&&hub.querySelector&&hub.addEventListener){self.cancelAnimationFrame?.(anima);self.cancelAnimationFrame?.(vuelo);escuchar();OficinaCla.dibujar(API,misma);TextosCla.limpiar(hub);const t=(typeof takeNotice==='function'?takeNotice():'')||(typeof failed!=='undefined'&&failed?'No se pudo guardar. El progreso dura solo esta sesión.':'');if(t)tostada(t,4200);return}
+ if(finCla()&&hub.querySelector&&hub.addEventListener){self.cancelAnimationFrame?.(anima);self.cancelAnimationFrame?.(vuelo);escuchar();ResultadoCla.dibujar(API);const t=(typeof takeNotice==='function'?takeNotice():'')||(typeof failed!=='undefined'&&failed?'No se pudo guardar. El progreso dura solo esta sesión.':'');if(t)tostada(t,4200);return}
  const y=misma?Q('.of-body')?.scrollTop||0:0,z=misma?Q('.of-hoja .of-rollo')?.scrollTop||0:0,c=S.c,fin=S.p==='resumen',aviso=(typeof takeNotice==='function'?takeNotice():'')||(typeof failed!=='undefined'&&failed?'No se pudo guardar. El progreso dura solo esta sesión.':'')
  self.cancelAnimationFrame?.(anima);self.cancelAnimationFrame?.(vuelo)
- hub.innerHTML='<section id="oficina" style="--k1:'+kit()[0]+';--k2:'+kit()[1]+'" class="of-'+S.p+(fin&&mapaClasico()?' cla-fin':'')+'" aria-label="'+(fin?'Resumen del partido':TITULO[S.p])+'">'
+ hub.innerHTML='<section id="oficina" style="--k1:'+kit()[0]+';--k2:'+kit()[1]+'" class="of-'+S.p+'" aria-label="'+(fin?'Resumen del partido':TITULO[S.p])+'">'
   +(fin?'':'<header class="of-top">'+B('volver',DIB.atras,'of-atras','aria-label="Volver al barrio"')+'<h2>'+TITULO[S.p]+'</h2>'+(S.p==='plantel'&&S.a.administrar?B('club',DIB.plantel+'<span>Camisetas</span>','of-club','aria-label="Camisetas y escudo del club"'):'')+'<div class="of-caja" role="img" aria-label="'+(FICHAS.includes(S.p)?mil(c.chips)+' fichas':mil(c.coins)+' monedas')+'">'+(FICHAS.includes(S.p)?fichas(c.chips||0):plata(c.coins))+'</div></header>')
   +'<div class="of-body">'+PANT[S.p](c)+'</div>'
   +(fin?'':'<nav class="of-dock" aria-label="Oficina">'+MENU.map(([k,t])=>B('ir:'+k,DIB[k]+'<span>'+t+'</span>',k===S.p?'on':'',k===S.p?'aria-current="page"':'')).join('')+'</nav>')
   +(S.hoja?'<div class="of-velo" data-of="cerrar"></div><aside class="of-hoja'+(S.hoja.cl?' '+S.hoja.cl:'')+'" role="dialog" aria-label="'+esc(S.hoja.t||'Detalle')+'">'+HOJA[S.hoja.k](S.hoja)+'</aside>':'')
   +'<div class="of-tost" role="status"></div></section>'
  if(!hub.querySelector||!hub.addEventListener)return // sin navegador alcanza con armar el texto
- if(!oye){oye=true;hub.addEventListener('click',toque);hub.addEventListener('pointerdown',agarra);addEventListener('resize',()=>{clearTimeout(tostT.r);tostT={r:setTimeout(()=>{if(hub.querySelector('#oficina'))pintar()},120)}})}
+ escuchar()
  const b=Q('.of-body');if(b)b.scrollTop=y;const r=Q('.of-hoja .of-rollo');if(r)r.scrollTop=z
  pintar();if(aviso)tostada(aviso,4200)
 }
@@ -197,14 +205,15 @@ function pintar(){
  if(typeof Barrio!=='undefined')for(const cv of hub.querySelectorAll('#oficina [data-marca]'))Barrio.logo(cv,cv.dataset.marca,self.devicePixelRatio||1)
  if(S.p==='tienda')escenario()
  if(S.p==='resumen')contar()
+ if(typeof TextosCla!=='undefined')TextosCla.limpiar(hub)
 }
-function tostada(t,ms=2200){const e=Q('.of-tost');if(!e)return;e.textContent=t;e.classList.add('on');clearTimeout(tostT.t);tostT={...tostT,t:setTimeout(()=>e.classList.remove('on'),ms)}}
+function tostada(t,ms=2200){const e=Q('.of-tost')||Q('.ui-aviso');if(!e)return;e.textContent=typeof TextosCla==='undefined'?t:TextosCla.aviso(t);e.classList.add('on');clearTimeout(tostT.t);tostT={...tostT,t:setTimeout(()=>e.classList.remove('on'),ms)}}
 // Toda compra pasa por acá: economy.js decide, club.js guarda, y se vuelve a dibujar con lo que quedó guardado.
 function aplicar(r,bien,despues){
  if(!r.ok){tostada(r.why||'No se puede');return false}
  S.c=S.a.guardar?S.a.guardar(r.club)||r.club:r.club;despues?.();dibujar()
  if(bien)tostada(bien);const l=ECON.claim(S.c)
- if(l.ok){S.c=S.a.guardar?S.a.guardar(l.club)||l.club:l.club;dibujar();tostada('Logro: '+l.got[0].name+' · +'+l.got.reduce((n,g)=>n+g.chips,0)+' fichas',3200)}
+ if(l.ok){S.c=S.a.guardar?S.a.guardar(l.club)||l.club:l.club;dibujar();tostada('Logro: '+(typeof TextosCla==='undefined'?l.got[0].name:TextosCla.nombre(l.got[0].name))+' · +'+l.got.reduce((n,g)=>n+g.chips,0)+(mapaClasico()?' billetes':' fichas'),3200)}
  return true
 }
 
@@ -408,6 +417,8 @@ function hinchada(enojada,u){
 // ---- Toques -------------------------------------------------------------------------------------------------------------
 const abreHoja=(k,o={})=>{S.hoja={k,...o};dibujar()},cierra=()=>{S.hoja=null;dibujar()}
 function toque(e){
+ if(propia()&&OficinaCla.toque(e,API))return
+ if(finCla()&&hub.querySelector('#oficina.re')&&ResultadoCla.toque(e,API))return
  const el=e.target.closest('[data-of]');if(!el||!hub.querySelector('#oficina')||arrastro)return
  const [v,x,y]=el.dataset.of.split(':'),c=S.c
  if(v==='volver')return S.a.volver?.()
@@ -468,6 +479,7 @@ function agarra(e){
 // Cartel corto que también se ve sobre el mapa del inicio.
 let dicho='' // último cartel, también legible sin navegador
 function aviso(t){
+ if(typeof TextosCla!=='undefined')t=TextosCla.aviso(t)
  if(t)dicho=t
  if(!document.body.appendChild)return
  document.querySelector('#of-aviso')?.remove();if(!t)return;const e=document.createElement('div');e.id='of-aviso';e.className='aviso';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),/guardar/.test(t)?12000:4200)

@@ -144,7 +144,7 @@ function sol(){
   ...pulido(V,ORO,[brillo(V,ORO,-.7,-.42,112,124),p(V.aro(119,124),ORO[4],'',0,.5),lin(V.vuelta(118.500),1.800)]),p(V.boca(112),ORO[3],OSC,4),p(elip(120,113,74,8),'#6b3a0a'),p('M46 113A74 8 0 0 1 120 105L150 106A74 8 0 0 0 60 117Z',ORO[3]),
   placa('NACIONAL',120,266,98,21,ORO,13)]}
 const ARMA={potrero:lata,barrio:mate,ciudad:farol,nacional:sol},hechos={},lista=id=>ARMA[id]?hechos[id]||=ARMA[id]().flat(9):[]
-const FICHA={potrero:{nombre:'La Lata de Oro',material:'Lata bañada en oro, asas de alambre y ladrillo del potrero',grabado:'POTRERO'},barrio:{nombre:'El Mate de Plata',material:'Plata cincelada, bombilla de oro y madera torneada',grabado:'BARRIO'},ciudad:{nombre:'El Farol',material:'Hierro esmaltado, bronce y vidrio encendido',grabado:'EL FAROL'},nacional:{nombre:'El Sol Mayor',material:'Oro, esmalte celeste y blanco y mármol azul',grabado:'NACIONAL'}}
+const FICHA={potrero:{nombre:'Copa del Potrero',material:'Lata bañada en oro, asas de alambre y ladrillo del potrero',grabado:'POTRERO'},barrio:{nombre:'Copa del Barrio',material:'Plata cincelada, bombilla de oro y madera torneada',grabado:'BARRIO'},ciudad:{nombre:'Copa de la Ciudad',material:'Hierro esmaltado, bronce y vidrio encendido',grabado:'EL FAROL'},nacional:{nombre:'Copa Nacional',material:'Oro, esmalte celeste y blanco y mármol azul',grabado:'NACIONAL'}}
 
 let serie=0
 const TIPO="'Cla Alfa Slab One',Georgia,serif",esc=s=>String(s).replace(/[&<>"']/g,'')

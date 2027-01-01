@@ -139,12 +139,13 @@ const DEALS={
  goles:{name:'Dos goles o más',goal:'Hacer 2 goles',pay:2.1,left:8,pide:5,text:'Cobrás si hacés 2 goles o más.'},
  candado:{name:'Arco en cero',goal:'Que no te hagan goles',pay:3.6,left:8,pide:3,text:'Cobrás si no te hacen ningún gol.'}}
 // Las cuatro copas, de octavos (0) a la final (3). Mismos id, minutos y dificultad que Torneos.LISTA. cat multiplica el pago del partido.
+// third y thirdRep: por ganar el partido por el tercer puesto, aparte de lo que dejó la semifinal. Siempre entre perder la semi y perder la final.
 // prize y rep: por ganar cada ronda. lose y loseRep: lo que queda al perder en esa ronda. gate: tu parte de la entrada en cada ronda. rep de invitación (invite): se entra también sin haber ganado la anterior.
 const TORNEOS=[
- {id:'potrero',name:'Copa del Potrero',cat:1,minutes:3,skill:1,people:200,invite:0,prize:[50,90,150,350],rep:[3,5,8,20],lose:[20,35,60,120],loseRep:[1,1,3,6],gate:[8,10,12,15],unique:{kind:'pelota',id:'ball-remendada',text:'La remendada: la pelota cosida a mano'}},
- {id:'barrio',name:'Copa del Barrio',cat:1.15,minutes:4,skill:2,people:2000,invite:140,prize:[110,190,300,650],rep:[5,8,14,35],lose:[30,55,90,200],loseRep:[1,3,5,10],gate:[25,35,45,60],unique:{kind:'botines',id:'boots-barrio',text:'Botines pintados por los vecinos'}},
- {id:'ciudad',name:'Copa de la Ciudad',cat:1.25,minutes:4,skill:3,people:12000,invite:420,prize:[180,310,500,1150],rep:[9,14,24,60],lose:[55,95,160,380],loseRep:[2,5,9,18],gate:[70,90,110,140],unique:{kind:'pelota',id:'ball-farol',text:'La de los focos, y una marca grande te quiere en su valla'}},
- {id:'nacional',name:'Copa Nacional',cat:1.4,minutes:6,skill:4,people:45000,invite:750,prize:[300,520,850,2400],rep:[16,26,45,130],lose:[95,170,300,800],loseRep:[4,8,16,35],gate:[170,210,260,330],unique:{kind:'estrella',id:'star-nacional',text:'Una estrella arriba de tu escudo, para siempre'}}]
+ {id:'potrero',name:'Copa del Potrero',cat:1,minutes:3,skill:1,people:200,invite:0,prize:[50,90,150,350],rep:[3,5,8,20],lose:[20,35,60,120],loseRep:[1,1,3,6],third:90,thirdRep:4,gate:[8,10,12,15],unique:{kind:'pelota',id:'ball-remendada',text:'La remendada: la pelota cosida a mano'}},
+ {id:'barrio',name:'Copa del Barrio',cat:1.15,minutes:4,skill:2,people:2000,invite:140,prize:[110,190,300,650],rep:[5,8,14,35],lose:[30,55,90,200],loseRep:[1,3,5,10],third:140,thirdRep:7,gate:[25,35,45,60],unique:{kind:'botines',id:'boots-barrio',text:'Botines pintados por los vecinos'}},
+ {id:'ciudad',name:'Copa de la Ciudad',cat:1.25,minutes:4,skill:3,people:12000,invite:420,prize:[180,310,500,1150],rep:[9,14,24,60],lose:[55,95,160,380],loseRep:[2,5,9,18],third:260,thirdRep:13,gate:[70,90,110,140],unique:{kind:'pelota',id:'ball-farol',text:'La de los focos, y una marca grande te quiere en su valla'}},
+ {id:'nacional',name:'Copa Nacional',cat:1.4,minutes:6,skill:4,people:45000,invite:750,prize:[300,520,850,2400],rep:[16,26,45,130],lose:[95,170,300,800],loseRep:[4,8,16,35],third:520,thirdRep:24,gate:[170,210,260,330],unique:{kind:'estrella',id:'star-nacional',text:'Una estrella arriba de tu escudo, para siempre'}}]
 // Figuras: aparecen poco, piden reputación además de monedas y otros clubes las quieren.
 const FIGURAS=[
  {id:'fig-relampago',name:'Ringo Balbuena',position:'DEL',age:29,pace:90,shot:87,pass:78,potential:91,look:12,rep:140,bio:'Corre como si lo llamaran a comer.'},

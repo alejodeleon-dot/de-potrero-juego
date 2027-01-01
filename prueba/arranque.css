@@ -69,9 +69,9 @@
 @media(orientation:landscape) and (max-width:780px){#hub.copa .tablero .fila button{font-size:12px;letter-spacing:-.05em}.tablero .caja{padding-left:max(7px,env(safe-area-inset-left));padding-right:max(7px,env(safe-area-inset-right))}.tablero .fila,.tablero .fila.ancha{grid-template-columns:56px minmax(0,1fr);gap:2px}.tablero .fila .seg{gap:0}.tablero .fila>span{font-size:12px;letter-spacing:-.02em}.tablero .opciones{gap:3px 7px}}
 @media(orientation:landscape) and (max-height:389px){#hub.copa .amistoso .cartel h2{font-size:25px}#hub.copa .amistoso .contra :is(.shield,.mi){height:38px}#hub.copa .amistoso .contra b{font-size:14px}#hub.copa .amistoso .contra{margin-top:3px}#hub.copa .amistoso .lema{margin:3px 0 0;font-size:13px}}
 /* --- Recorte del diario y "otro más" en el resumen ------------------------------------------------------------------ */
-#oficina .of-heroe.diario{background:repeating-linear-gradient(0deg,transparent 0 21px,#1b22380c 21px 22px),#f6f1e2;border-radius:3px 9px 4px 7px}
-#oficina .diario .of-foto.grande{filter:grayscale(.55) contrast(1.08)}
-#oficina .diario>div{min-width:0}#oficina .diario small{letter-spacing:.02em}#oficina .diario>div>b.of-tapa{font:900 19px/1.05 Georgia,"Times New Roman",serif;letter-spacing:-.02em}#oficina .diario p{font-size:13px;line-height:1.25}
-#oficina .of-seguir .grande small{white-space:nowrap}#oficina .of-seguir .cel{padding:0 9px!important;flex:none}
-@media(max-width:389px) and (orientation:portrait),(orientation:landscape){#oficina .diario>div>b.of-tapa{font-size:17px}}
-@media(max-width:389px) and (orientation:portrait){#oficina .of-seguir{gap:6px}#oficina .of-seguir .cel{padding:0 6px!important;font-size:13px}#oficina .of-seguir .grande{font-size:18px}#oficina .of-seguir .grande small{font-size:12px!important}}
+#oficina:where(:not(.ui)) .of-heroe.diario{background:repeating-linear-gradient(0deg,transparent 0 21px,#1b22380c 21px 22px),#f6f1e2;border-radius:3px 9px 4px 7px}
+#oficina:where(:not(.ui)) .diario .of-foto.grande{filter:grayscale(.55) contrast(1.08)}
+#oficina:where(:not(.ui)) .diario>div{min-width:0}#oficina:where(:not(.ui)) .diario small{letter-spacing:.02em}#oficina:where(:not(.ui)) .diario>div>b.of-tapa{font:900 19px/1.05 Georgia,"Times New Roman",serif;letter-spacing:-.02em}#oficina:where(:not(.ui)) .diario p{font-size:13px;line-height:1.25}
+#oficina:where(:not(.ui)) .of-seguir .grande small{white-space:nowrap}#oficina:where(:not(.ui)) .of-seguir .cel{padding:0 9px!important;flex:none}
+@media(max-width:389px) and (orientation:portrait),(orientation:landscape){#oficina:where(:not(.ui)) .diario>div>b.of-tapa{font-size:17px}}
+@media(max-width:389px) and (orientation:portrait){#oficina:where(:not(.ui)) .of-seguir{gap:6px}#oficina:where(:not(.ui)) .of-seguir .cel{padding:0 6px!important;font-size:13px}#oficina:where(:not(.ui)) .of-seguir .grande{font-size:18px}#oficina:where(:not(.ui)) .of-seguir .grande small{font-size:12px!important}}

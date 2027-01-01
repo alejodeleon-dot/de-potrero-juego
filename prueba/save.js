@@ -42,6 +42,17 @@ function porPartes(d,g){
  if('stands' in g){for(const [k,v] of Object.entries(DE_STANDS[okNum(g.stands)?Math.min(4,g.stands):0]))g[k]=Math.max(okNum(g[k])?g[k]:0,v);delete g.stands}
  if('training' in g){d.gym=Math.max(okNum(d.gym)?d.gym:0,okNum(g.training)?Math.min(2,g.training):0);delete g.training}
 }
+// Vitrina: las copas terminadas en el podio. Por copa queda la mejor y las últimas VITRINA; cuántas fueron lo cuenta trophies.
+// {c:copa, s:identificador de esa copa, p:puesto 1 a 3, r:rival del partido que lo definió, x:[tus goles, los de ellos, (penales)], at:fecha o 0 si no se sabe, g:[[nombre, goles, dorsal]] si está la planilla}
+const VITRINA=8
+function limpiarVitrina(L){
+ const visto=new Set(),gano=x=>x.length===4?x[2]>x[3]:x[0]>x[1],bien=x=>Array.isArray(x)&&x.every(v=>okNum(v,99))&&(x.length===2&&x[0]!==x[1]||x.length===4&&x[0]===x[1]&&x[2]!==x[3])
+ const sanos=(Array.isArray(L)?L:[]).filter(r=>plain(r)&&TORNEOS.some(t=>t.id===r.c)&&okStr(r.s,64)&&r.s.startsWith('copa-'+r.c+'-')&&[1,2,3].includes(r.p)&&typeof r.r==='string'&&/^[\w-]{1,24}$/.test(r.r)&&bien(r.x)&&gano(r.x)===(r.p!==2)&&!visto.has(r.s)&&visto.add(r.s)).map(r=>{
+  const g=(Array.isArray(r.g)?r.g:[]).filter(q=>Array.isArray(q)&&okStr(q[0],32)&&okNum(q[1],99)&&q[1]&&okNum(q[2],99)).slice(0,14).map(q=>q.slice(0,3))
+  return {c:r.c,s:r.s,p:r.p,r:r.r,x:[...r.x],at:okNum(r.at,1e14)?r.at:0,...(g.length?{g}:{})}})
+ const queda=new Set(TORNEOS.flatMap(t=>{const l=sanos.filter(r=>r.c===t.id),p=Math.min(...l.map(r=>r.p));return [l.find(r=>r.p===p),...l.slice(-VITRINA)]}))
+ return sanos.filter(r=>queda.has(r))
+}
 // Resumen del último partido (lo arma oficina.js). Es accesorio: si algo no cierra, se descarta y queda la planilla.
 const okRes=r=>plain(r)&&Array.isArray(r.lines)&&r.lines.length<20&&r.lines.every(l=>Array.isArray(l)&&okStr(l[0],60)&&Number.isSafeInteger(l[1]))&&['xp','fans','rep'].every(k=>okList(r[k],2))&&['coins','antes','chips'].every(k=>okNum(r[k]))
  &&['logros','momentos','gains','ended'].every(k=>Array.isArray(r[k])&&r[k].length<=20)&&r.momentos.every(m=>okStr(m?.titulo,40)&&okNum(m.min,130))&&JSON.stringify(r).length<6000&&!/[<>]/.test(JSON.stringify(r))
@@ -86,6 +97,7 @@ function extras(d){
  for(const k of ['fans','reputation','sessions'])d[k]=n(d[k])
  // Identidad del club: opcional. Lo que no cierra se descarta por partes y ese lugar vuelve a verse como siempre.
  if('identidad' in d){const q=Identidad.limpia(d.identidad);if(q)d.identidad=q;else delete d.identidad}
+ if('vitrina' in d){const v=limpiarVitrina(d.vitrina);if(v.length)d.vitrina=v;else delete d.vitrina}
  const seen=Array.isArray(d.seen)?d.seen.map(k=>[k,1]):Object.entries(plain(d.seen)?d.seen:{})
  d.seen=Object.fromEntries(seen.filter(([k,v])=>id(k)&&v).slice(0,200).map(([k,v])=>[k,okNum(v)?v:1]))
  return d

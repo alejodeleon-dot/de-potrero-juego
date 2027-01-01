@@ -1,0 +1,21 @@
+/* Tienda de Potrero Clásico. Las piezas comunes están en interfaz.css; acá va solo la composición: vista grande, tarjetas y un botón. */
+.ti{height:100%;overflow:hidden;display:flex;flex-direction:column}.ti-vista{position:relative;flex:1 1 0;min-height:0}
+#oficina .ti-jugador{position:absolute;left:0;top:0;width:100%;height:100%;display:block;margin:0;max-width:none;pointer-events:none}
+.ti-grande{position:absolute;right:3%;bottom:5%;width:56%;max-width:330px;animation:ti-entra .32s ease-out}.ti-grande:before{content:"";position:absolute;left:6%;right:2%;bottom:-3%;height:17%;border-radius:50%;background:radial-gradient(closest-side,#12324066,#12324000)}.ti-grande svg{position:relative;width:100%;height:auto;transform:rotate(-5deg)}
+@keyframes ti-entra{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+#oficina .ti-comparar{position:absolute;right:10px;top:10px;min-height:44px;padding:0 13px 0 10px;border-width:1.5px;border-color:#263f5140}#oficina .ti-comparar[aria-pressed=true]{background:#fffdf2;border-color:var(--ui-linea)}
+#oficina .ti-cartel{position:absolute;left:12px;top:14px;padding:8px 13px;border-radius:11px;background:#263f51e0;color:#fff;font:600 14px/1.2 var(--ui-x)}
+/* Lado de los productos */
+.ti-lado{flex:none;display:flex;flex-direction:column;gap:9px;padding:10px 10px 12px;border-radius:18px 18px 0 0;background:linear-gradient(#f4fbfc,#dcf1f5);box-shadow:0 -3px 10px #1c4a3a30;z-index:1}.ti-vista .ui-pisa{height:30%}
+.ti-fila{display:grid;gap:7px;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:84px}
+#oficina .ti-art{min-height:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 4px 5px;border-radius:12px;background:linear-gradient(#ffffffb8,#d3eef580);transition:transform .08s}#oficina .ti-art:active{transform:scale(.97)}#oficina .ti-art[aria-pressed=true]{background:#fffdf2;box-shadow:0 0 0 2px var(--ui-linea),0 3px 7px #263f5133}
+.ti-art i{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}.ti-art i svg{width:auto;max-width:100%;height:100%;max-height:60px}#oficina .ti-art canvas{width:100%;height:100%;display:block;margin:0}
+#oficina .ti-art small{display:flex;align-items:center;justify-content:center;gap:4px;min-height:17px;font-size:13px;color:var(--ui-tinta)}#oficina .ti-art.puesto small{color:#1f6b2c}
+.ti-compra{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 2px 0 5px}.ti-compra>div{flex:1;min-width:0}.ti-compra h3{font-size:18px;line-height:1.15}.ti-compra p{display:flex;align-items:center;flex-wrap:wrap;gap:2px 9px;margin-top:2px!important;min-height:22px;font-size:14px;line-height:1.2;color:var(--ui-suave)}
+.ti-precio{display:flex;align-items:center;gap:6px;font:800 17px/1.2 var(--ui-t);color:var(--ui-tinta)}.ti-compra em{font-style:normal;color:#a5301f}#oficina .ti-compra .ui-b{flex:none;min-width:126px;padding:0 16px 1px}
+@media(orientation:portrait) and (max-height:760px){.ti-fila{gap:5px;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-auto-rows:74px}.ti-fila.n6 .ti-art i,.ti-fila.n5 .ti-art i{padding:0}#oficina .ti-fila:is(.n5,.n6) .ti-art{padding-inline:2px}#oficina .ti-fila:is(.n5,.n6) small{font-size:12.500px;gap:2px}.ti-lado{gap:7px;padding:8px}}
+@media(orientation:portrait) and (min-height:761px){.ti-fila.n3{grid-auto-rows:118px}}
+@media(orientation:landscape){.ti{flex-direction:row}.ti-vista{flex:1 1 46%}.ti-vista .ui-pisa{display:none}.ti-lado{flex:0 1 52%;margin:9px 10px 9px 0;padding:9px;max-width:560px;border-radius:16px;background:#eef9fbe8;box-shadow:var(--ui-sombra)}.ti-fila{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}.ti-fila.n3{align-content:center;grid-auto-rows:minmax(0,150px)}.ti-art i svg{max-height:96px}}
+@media(orientation:landscape) and (max-height:400px){.ti-lado{gap:6px;padding:7px;margin-block:7px}.ti-fila{gap:5px}#oficina .ti-art{padding:3px 4px 2px}.ti-compra{min-height:48px}.ti-compra h3{font-size:17px}}
+@media(orientation:landscape) and (min-height:600px){.ti-lado{gap:16px;padding:16px;align-self:center}.ti-fila{flex:none;grid-auto-rows:150px;gap:12px}.ti-compra h3{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.ti-grande{animation:none}}

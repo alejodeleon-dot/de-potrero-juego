@@ -43,11 +43,11 @@ const fansOf=c=>lim(nat(c.fans),0,99999)
 // ctx: {id, kind, cup, season, round, minutes, skill 0-4, goals, away, won 1|0|-1 (penales incluidos), nivel del rival 0-4,
 //       acts: acciones del dueño (pases, remates, quites, cambios); sin el dato, se supone que jugó. tired: partidos de barrio seguidos antes de este,
 //       players:{pid:{goals,ast,rec,saves}}, xi:[pid], keeper: pid}
-// Copa: cup (id de TORNEOS), season (identificador único de ESE cuadro) y round (0 octavos a 3 final). Todo lo demás es partido de barrio, se llame como se llame:
+// Copa: cup (id de TORNEOS), season (identificador único de ESE cuadro) y round (0 octavos a 3 final). third: es el partido por el tercer puesto, con la gente y la entrada de una semifinal. Todo lo demás es partido de barrio, se llame como se llame:
 // así nadie cobra como copa eligiendo un nombre en un menú.
 const copaDe=id=>TORNEOS.find(t=>t.id===id)||null
 const official=x=>!!(copaDe(x.cup)&&x.season),isFriendly=x=>!official(x)
-const cupOf=x=>official(x)?copaDe(x.cup):null,roundOf=x=>lim(nat(x.round),0,3)
+const cupOf=x=>official(x)?copaDe(x.cup):null,roundOf=x=>x.third?2:lim(nat(x.round),0,3)
 const timeOf=x=>lim((x.minutes||4)/4,.5,2.5)
 const skillOf=x=>RULES.skill[x.skill]??1
 // Teléfono solo: nadie tocó los botones. Cobra poco, no entrena y no suma fama, gane o pierda.
@@ -174,7 +174,7 @@ function applyMatch(c,x){
  if(cup){ // Cómo se jugó cada ronda: el premio de la ronda sale de acá. Lo no jugado, o jugado más corto o más fácil de lo que pide la copa, paga menos.
   const old=c.terms?.[x.season]||{},others=Object.entries(c.terms||{}).filter(([k])=>k!==x.season).slice(-3)
   const q=(isIdle(x)?RULES.idle:1)*Math.min(1,(x.minutes||4)/cup.minutes)*Math.min(1,skillOf(x)/RULES.skill[cup.skill])
-  club0.terms={...Object.fromEntries(others),[x.season]:{...old,[roundOf(x)]:+q.toFixed(3)}}
+  club0.terms={...Object.fromEntries(others),[x.season]:{...old,[x.third?3:roundOf(x)]:+q.toFixed(3)}}
  }
  let club=scout(club0,nat(c.played)+1)
  const figure=official(x)?matchFigure(x):null;club=prize(club,'figura',figure)
@@ -382,6 +382,9 @@ function canEnter(c,t){const i=TORNEOS.findIndex(z=>z.id===(t?.id||t));return i>
 const cupLock=(c,t)=>{const i=TORNEOS.findIndex(z=>z.id===(t?.id||t));return i<0?'No existe.':canEnter(c,t)?'':'Ganá la '+TORNEOS[i-1].name+' o llegá a '+TORNEOS[i].invite+' de reputación.'}
 // Lo que paga una ronda, para mostrar antes de jugar. wins: veces que ya ganó esa copa.
 function cupPrize(id,round,won,wins=0){const t=copaDe(id),k=lim(nat(round),0,3),m=wins>0?RULES.repeat:1;return t?{coins:int((won?t.prize:t.lose)[k]*m),rep:Math.ceil((won?t.rep:t.loseRep)[k]*m)}:{coins:0,rep:0}}
+// Lo que suma ganar el partido por el tercer puesto.
+function thirdPrize(id,wins=0){const t=copaDe(id),m=wins>0?RULES.repeat:1;return t?{coins:int(t.third*m),rep:Math.ceil(t.thirdRep*m)}:{coins:0,rep:0}}
+// third:true paga haber ganado el tercer puesto. Usa el lugar de la final: en una misma copa se cobra una cosa o la otra, y una sola vez.
 // r: {id de la copa, season: el mismo que llevaron sus partidos, rounds: rondas GANADAS hasta ahora (0 a 4), out: quedó eliminado, awards:{goleador,arquero,mejor}: pid propio o vacío}
 // Se llama después de cada ronda, DESPUÉS de applyMatch. Paga solo lo que falte pagar: repetirla no hace nada, y si se perdió un aviso se pone al día sola.
 // Sin out: con menos de 4 rondas se entiende que la copa terminó.
@@ -390,6 +393,11 @@ function applyTournament(c,r){
  if(!r.season)return {ok:false,club:c,why:'Falta el identificador de la copa.'}
  const rounds=lim(nat(r.rounds),0,4),won=rounds===4,out=!won&&(r.out??true),key=k=>r.season+'#'+k,again=nat(c.cups?.[t.id])>0,paid=[...(c.paid||[])],log=c.terms?.[r.season]||{}
  let coins=0,rep=0,news=0;const lines=[]
+ if(r.third){
+  if(paid.includes(key(3)))return {ok:false,club:c,why:'Ese partido ya se cobró.'}
+  const p=thirdPrize(t.id,again?1:0),q=log[3]??RULES.idle,{[r.season]:_,...terms}=c.terms||{};coins=int(p.coins*q);rep=int(p.rep*q)
+  return {ok:true,club:{...c,coins:c.coins+coins,reputation:Math.min(1000,reputation(c)+rep),paid:[...paid,key(3)].slice(-60),terms},coins,rep,lines:[{round:3,third:true,won:true,coins}],won:false,out:true,unique:null,opens:null}
+ }
  // Perder y ganar la misma ronda comparten llave: una ronda se cobra una vez, con un solo resultado.
  for(let k=0;k<Math.min(4,rounds+(out?1:0));k++)if(!paid.includes(key(k))){
   const p=cupPrize(t.id,k,k<rounds,again?1:0),q=log[k]??RULES.idle;paid.push(key(k));news++;coins+=int(p.coins*q);rep+=int(p.rep*q);lines.push({round:k,won:k<rounds,coins:int(p.coins*q)})
@@ -429,6 +437,6 @@ function wearItem(c,id){const x=shopItem(id);return x&&owns(c,id)?{ok:true,club:
 const buy=buildWork,sponsors=sponsorOffers
 const transfer=(c,pid,how='compra',clubs=[])=>how==='compra'?buyPlayer(c,pid,clubs):sellPlayer(c,pid,how==='oferta')
 
-return Object.freeze({abandon,buy,sponsors,transfer,effects,seatsOf,boardsOf,winsOf,cupLock,cupPrize,RULES,WORKS,AWARDS,levelOf,at,worksDone,nextLevel,offer,buildWork,projects,startProject,arrive,isIdle,income,attendance,applyMatch,friendliesInARow,reputation,fansOf,boards,boardLock,sponsorOffers,signSponsor,renewal,renewSponsor,
+return Object.freeze({abandon,buy,sponsors,transfer,effects,seatsOf,boardsOf,winsOf,cupLock,cupPrize,thirdPrize,RULES,WORKS,AWARDS,levelOf,at,worksDone,nextLevel,offer,buildWork,projects,startProject,arrive,isIdle,income,attendance,applyMatch,friendliesInARow,reputation,fansOf,boards,boardLock,sponsorOffers,signSponsor,renewal,renewSponsor,
  media,energyOf,condition,worth,wage,isIdol,trainees,completar,sellPrice,canSell,market,star,rumor,buyPlayer,bids,sellPlayer,fillSquad,canEnter,applyTournament,progress,claim,owns,buyItem,wearItem})
 })()

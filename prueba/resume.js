@@ -143,20 +143,14 @@ function leaveMatch(){
 const noticeHtml=()=>{const t=takeNotice();return t?'<p class="aviso" role="status">'+t+'</p>':''}
 const lineOf=i=>safeName(i.home)+' '+i.goals+' – '+i.away+' '+i.foe+' · '+(i.pens?'Penales '+i.pens.join(' – '):i.phase+(i.minute?' '+i.minute+'′':''))
 function resumeCard(cl='go wide'){const i=resumeInfo();return i?btn('seguir','Seguir partido →<br>'+lineOf(i),cl):''}
-// La misma pregunta, con la ropa de Potrero Clásico.
-function sinTerminar(i){
- const r=foeById(pendingCourse().foe),lado=(e,n)=>'<div><span class="cc-escudo">'+e+'</span><b>'+n+'</b></div>'
- page(Clasico.DEFS+'<section class="cc-carta"><h2>'+Clasico.rot('Partido sin terminar',{h:22,max:Math.min(innerWidth-70,330)})+'</h2><div class="cc-vs cc-gol">'+lado(club?Identidad.escudoSvg(club):'',safeName(i.home))+'<em>'+Clasico.rot(i.goals+' – '+i.away,{h:42,max:150,dice:i.goals+' a '+i.away})+'<small>'+(i.pens?'Penales '+i.pens.join(' – '):i.phase+(i.minute?' '+i.minute+'′':''))+'</small></em>'+lado(escudoDe(r),i.foe)+'</div><p>'+safeName(i.kind)+' contra '+i.foeName+'.'+(i.live?' Parece que se está jugando en otra pestaña: si lo seguís acá, allá se corta.':'')+'</p></section><div class="pie">'
- +btn('seguir','<b>Seguir el partido</b>','go')+btn('rendirse',i.free?'Cancelarlo sin castigo':'Abandonar: derrota '+(i.away-i.goals>=3?i.goals+' – '+i.away:'0 – 3')+'. Cuenta para tus contratos','suave')+'</div>',club?'home':'start')
- hub.className='cc cla-sin'
-}
 function resumePage(){
  const i=resumeInfo();if(!i)return club?home():start()
- if(mapaClasico())return sinTerminar(i)
+ if(mapaClasico())return PaginasCla.pendiente(i)
  page('<h2>Partido sin terminar</h2><div class="panel"><h3>'+lineOf(i)+'</h3><p>'+safeName(i.kind)+' contra '+i.foeName+'.'+(i.live?' Parece que se está jugando en otra pestaña: si lo seguís acá, allá se corta.':'')+'</p></div>'+btn('seguir','Seguir partido →','go wide')
  +btn('rendirse',i.free?'Cancelarlo sin castigo':'Abandonar: derrota '+(i.away-i.goals>=3?i.goals+' – '+i.away:'0 – 3')+'. Cuenta para tus contratos','wide'),club?'home':'start')
 }
 function clubsPage(){
+ if(mapaClasico())return PaginasCla.clubes()
  const row=(d,tail)=>'<h3>'+Identidad.escudoSvg(d)+' '+safe(d.name)+'</h3><p>'+d.played+' PJ · '+d.coins+' monedas'+tail+'</p>'
  const day=t=>t?' · '+new Date(t).toLocaleDateString('es-AR'):''
  page('<h2>Mis clubes</h2>'+slots().map(s=>'<div class="panel"><small>Lugar '+s.slot+(s.active?' · en uso':'')+'</small>'+(s.club?row(s.club,''):'<p>Vacío</p>')+(s.active?'':btn('lugar'+s.slot,s.club?'Usar este club':'Crear un club acá','wide'))+'</div>').join('')
@@ -166,6 +160,7 @@ function clubsPage(){
 function savedAction(a,i){
  if(a==='seguir'){if(!resumeMatch()){store.del(courseKey());notice='Ese partido no se pudo retomar.';club?home():start()}}
  else if(a==='pendiente')resumePage()
+ else if(a==='dudar')PaginasCla.abandonar()
  else if(a==='rendirse'){const r=forfeit();notice=r?'Partido abandonado: quedó anotada la derrota.'+premioAlDejar():'Partido cancelado.';club?Torneos.novedad(club)?copas():home():start()}
  else if(a==='clubes')clubsPage()
  else if(a.startsWith('lugar')){if(useSlot(i))club?home():start()}
@@ -173,7 +168,7 @@ function savedAction(a,i){
  else return false
  return true
 }
-on('club',()=>{if(menuOpen)hub.className==='landing'||!club?start():home()})
+on('club',()=>{if(menuOpen)hub.className==='landing'||hub.classList.contains('pc-portada')||!club?start():home()})
 addEventListener('pagehide',keepMatch)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)keepMatch()})
 addEventListener('storage',e=>{if(e.key===courseKey()&&playing()){const s=readCourse();if(s&&s.id===game.id&&s.tab!==tabId&&s.at>(game.since||0))leaveToOther()}})

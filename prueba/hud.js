@@ -5,7 +5,7 @@ const homeKit=()=>game?.kit||ocean,homeAbbr=()=>game?.abbr||'LOC'
 let bannerTimer=0
 // Con la pelota en juego el cartel ocupa la franja del marcador, así no tapa a nadie; con el juego parado cuelga justo debajo. Los textos largos duran más.
 function announce(title,sub=''){
- const el=$('#banner');el.firstElementChild.textContent=title;el.lastElementChild.textContent=sub
+ const el=$('#banner'),[dice,abajo]=typeof TextosCla==='undefined'?[title,sub]:TextosCla.cartel(title,sub);el.firstElementChild.textContent=dice;el.lastElementChild.textContent=abajo
  el.classList.toggle('gol',/^¡Go/.test(title));el.classList.toggle('contra',/^Gol /.test(title))
  el.classList.toggle('vivo',!!match&&started&&!wait&&!restart&&match.phase!=='penales'&&!/^(¡Go|Gol )/.test(title))
  el.classList.toggle('show',true);clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>el.classList.toggle('show',false),Math.min(2800,1500+sub.length*24))
@@ -18,14 +18,14 @@ const NIVELES=[[0,'No'],[.35,'Bajo'],[.7,'Medio'],[1,'Alto']],SINO=[[true,'Sí']
 const canchas=()=>typeof VENUES==='undefined'?[]:Array.isArray(VENUES)?VENUES.map((v,i)=>[v.id??i,v.name,v.lema||'']):Object.entries(VENUES).map(([k,v])=>[k,v.name,v.lema||''])
 const enPrevia=(i,ayuda)=>({val:()=>opts[i],set:v=>{opts[i]=v;Arranque.recordar(opts)},ayuda})
 const OPCIONES={
- cam:{t:'Cámara',lista:()=>[[3,'1 · Estable','Mantiene la altura y se acomoda para mostrarte compañeros.'],[4,'2 · Zoom','Se aleja en campo abierto, se acerca en el área y marca con flechas a los que no se ven.'],[1,'La de antes','La cámara de la versión 0.4.1.']],val:()=>lens.index,set:v=>selectShot(v)},
+ cam:{t:'Cámara',lista:()=>[[3,mapaClasico()?'Estable':'1 · Estable','Mantiene la altura y se acomoda para mostrarte compañeros.'],[4,mapaClasico()?'Zoom':'2 · Zoom','Se aleja en campo abierto, se acerca en el área y marca con flechas a los que no se ven.'],[1,mapaClasico()?'Fija':'La de antes','La cámara de la versión 0.4.1.']],val:()=>lens.index,set:v=>selectShot(v)},
  tempo:{t:'Ritmo',lista:()=>TEMPOS.map((t,i)=>[i,t.name,'De arco a arco a fondo: unos '+String(cruce(t)).replace('.',',')+' segundos. Tocá Seguir para sentirlo.']).filter(([i])=>!TEMPOS[i].antes||i===prefs.tempo),val:()=>tempoIndex,set:v=>setTempo(v)},
  arco:{t:'Arco',lista:()=>ARCOS.map((a,i)=>[i,['Chico','Mediano','Grande','Justo'][i]||a.name,i===3?'Cada formato con el arco que le queda mejor.':a.n?'Mide de ancho lo que '+a.n+' jugadores de alto.':'El arco de la versión 0.4.1.'])},
  circulo:{t:'Círculo',lista:()=>CIRCULOS.map((a,i)=>[i,['Chico','Mediano','Grande','Justo'][i]||a.name,a.largo?'Una quinta parte del largo, como en una cancha de verdad. Solo cambia el dibujo.':a.n?'El círculo central mide '+a.n+' jugadores. Solo cambia el dibujo.':'El círculo de la versión 0.4.1.'])},
  // Tres generaciones de futbolistas: las tres juegan exactamente igual. La elección se guarda con los ajustes, aparte del club.
  gente:{t:'Futbolistas',lista:()=>[['original','Original','Los del juego de siempre, en la cancha y en las fichas.'],['ilustrado','Ilustrado','Los dibujados con más detalle: ahora también juegan.'],['nuevo','Clásico','Los nuevos: los mismos del plantel corren en la cancha.']],val:()=>gente(),set:v=>{setPref('gente',v);vaciarLaminas();if(typeof FIG!=='undefined')FIG.cancha?.limpiar()}},
  style:{t:'Dibujo del Original',lista:()=>Object.entries(ESTILOS).map(([k,e])=>[k,e.name,k==='clasico'?'Los jugadores de siempre. Se ve cuando Futbolistas está en Original.':'Otro dibujo. Se ve cuando Futbolistas está en Original.']),val:()=>ESTILOS[prefs.style]?prefs.style:'clasico'},
- arte:{t:'Estilo',lista:()=>[['original','Original','El barrio de siempre.'],['clasico','Potrero Clásico','La ciudad deportiva ilustrada. Mismo club, mismas monedas y mismo progreso. Los partidos siguen igual por ahora.']],def:'original',set:v=>{setPref('arte',v);if(typeof Clasico!=='undefined')Clasico.roto=false}},
+ arte:{t:'Estilo',lista:()=>[['original','Original','El barrio de siempre.'],['clasico','Potrero Clásico','La ciudad deportiva ilustrada. Mismo club, mismas monedas y mismo progreso. Los partidos siguen igual por ahora.']],def:'original',set:v=>{if(typeof Clasico!=='undefined')Clasico.roto=false;setPref('arte',v)}},
  claLab:{t:'Laboratorio',lista:()=>[[false,'Guardado','Las herramientas para comparar dibujos no aparecen en el mapa.'],[true,'A mano','Suma el botón de la paleta en Potrero Clásico: cámaras, dibujo, terrenos, estadios, botones y letras. Solo cambia cómo se ve.']],def:false},
  venue:{t:'Cancha',lista:canchas,set:v=>{setPref('venue',v);setVenue(v)},val:()=>{const L=canchas();return L.some(c=>c[0]===prefs.venue)?prefs.venue:L[0]?.[0]}},
  mute:{t:'Sonido',lista:()=>[[false,'Sí','Se oye el partido y la tribuna.'],[true,'Silencio','No suena nada.']],val:()=>prefs.mute===true},
@@ -70,6 +70,7 @@ function tocarOpcion(el){
  elegir(k,v);return true
 }
 let sheetMode=''
+const enClasico=()=>typeof PaginasCla!=='undefined'&&mapaClasico() // textos cortos y ropa de Potrero Clásico
 const sheetOpen=()=>sheetMode!==''
 function openSheet(mode,html,tools=false){
  sheetMode=mode;$('#sheetBody').innerHTML=html;$('#tools').hidden=!tools
@@ -83,12 +84,12 @@ function sheetDefault(){if(sheetMode==='pausa')pause();else if(sheetMode){closeS
 function pause(){
  if(menuOpen||ended||sheetMode&&sheetMode!=='pausa')return
  paused=!paused;clear('pausa')
- if(paused)openSheet('pausa','<div class="cabeza"><div><h2>Pausa</h2><p>'+(match?PERIODS[match.period]?.name||'Previa':'Práctica')+' · '+safeName(homeAbbr())+' '+goals+' – '+away+' '+(level?'CPU':foe.abbr)+'</p></div><button class="go" data-sheet="seguir">Seguir</button></div>',true)
+ if(paused)openSheet('pausa',enClasico()?PaginasCla.pausa(match?PERIODS[match.period]?.name||'Previa':'Práctica',goals,away):'<div class="cabeza"><div><h2>Pausa</h2><p>'+(match?PERIODS[match.period]?.name||'Previa':'Práctica')+' · '+safeName(homeAbbr())+' '+goals+' – '+away+' '+(level?'CPU':foe.abbr)+'</p></div><button class="go" data-sheet="seguir">Seguir</button></div>',true)
  else{closeSheet();last=performance.now();acc=0}
 }
 function interrupt(){if(!paused&&!menuOpen&&!ended&&!sheetOpen())pause()}
 function abrirPausa(){
- for(const k in PANELES)$('[data-pane='+k+']').innerHTML=PANELES[k].map(x=>fila(x)).join('')+(k==='controles'?'<button class="wide" data-sheet="neutral">Restablecer controles</button><p class="ayuda">'+AYUDA+'</p>':'')
+ for(const k in PANELES)$('[data-pane='+k+']').innerHTML=PANELES[k].map(x=>fila(x)).join('')+(k!=='controles'?'':'<button class="wide" data-sheet="neutral">Restablecer controles</button>'+(enClasico()?'<details><summary>Cómo se juega</summary><p class="ayuda">'+AYUDA+'</p></details>':'<p class="ayuda">'+AYUDA+'</p>'))
  $('#planilla').innerHTML=match&&match.phase!=='prepartido'?sheetStats():'<p>La planilla aparece cuando empieza el partido.</p>'
  $('#exit').textContent=game?.quick?'Salir del partido':'Guardar y salir';ultima=null;verSolapa(solapa)
 }
@@ -107,9 +108,9 @@ function pressTools(){
  const free=!match||!!game?.quick;$('#mode').hidden=$('#reset').hidden=!free;$('#advanced').hidden=!!match&&!game?.quick
  // Renglón vivo: qué hace lo último que tocaste y un botón para ir y volver entre las dos.
  const de=ultima&&PANELES[solapa]?.includes(ultima.k)?ultima:null,o=de&&OPCIONES[de.k],nombre=v=>o.lista().find(x=>x[0]===v)?.[1]
- $('#viva').hidden=solapa==='partido'||solapa==='controles'
+ $('#viva').hidden=solapa==='partido'||solapa==='controles'||!de&&enClasico()
  const plano=de&&(de.k==='arco'||de.k==='circulo');$('#croquis').hidden=!plano;if(plano)$('#croquis').innerHTML=croquis()
- $('#viva p').textContent=de?explica(de.k):{camara:'Tocá una opción: la vista cambia al instante.',sonido:'Al tocar un nivel lo escuchás.'}[solapa]||''
+ $('#viva p').textContent=de?enClasico()?TextosCla.ayuda(explica(de.k)):explica(de.k):{camara:'Tocá una opción: la vista cambia al instante.',sonido:'Al tocar un nivel lo escuchás.'}[solapa]||''
  const bt=$('#viva').lastElementChild;bt.hidden=!de||solapa!=='camara';if(!bt.hidden)bt.textContent='⇄ '+nombre(valor(de.k)===de.b?de.a:de.b)
 }
 // Resumen compacto y serializable: sirve para el descanso, el final y el último resultado guardado.
@@ -134,6 +135,7 @@ const sheetStats=(m=match)=>sheetHtml(totals(m),goalList(m))
 const safeName=s=>String(s??'').replace(/[&<>"']/g,'').slice(0,32)
 const scoreLine=()=>safeName(homeAbbr())+' <em>'+goals+' – '+away+'</em> '+foe.abbr
 function showBreak(phase){
+ if(enClasico())return openSheet(phase,PaginasCla.descanso(phase))
  const T={entretiempo:['Entretiempo','Cambian de lado. En el segundo tiempo atacás hacia la izquierda.','Jugar el segundo tiempo'],
   finalreg:['Final de los 90′','Empate en una eliminatoria: se juegan dos suplementarios de 15′.','Ir al alargue'],
   descanso:['Descanso del alargue','Cambian de lado otra vez.','Jugar los últimos 15′'],
@@ -235,7 +237,7 @@ function hud(){
 }
 function minimap(){
  const el=$('#map'),g=el.getContext('2d'),W=300,H=156,s=viewSign()
- g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.fillStyle='#0a3d38f2';g.fillRect(0,0,W,H)
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.fillStyle=enClasico()?'#4b8f4af2':'#0a3d38f2';g.fillRect(0,0,W,H)
  g.strokeStyle='#ffffff8c';g.lineWidth=3;g.strokeRect(6,6,W-12,H-12);g.beginPath();g.moveTo(W/2,6);g.lineTo(W/2,H-6);g.stroke()
  g.beginPath();g.ellipse(W/2,H/2,22,18,0,0,tau);g.stroke();for(const x of [6,W-44])g.strokeRect(x,H*.29,38,H*.42)
  const pin=(x,y,f,r,o='#071f2e')=>{g.beginPath();g.arc(6+(viewX(x)-180)*(W-12)/2400,6+(viewY(y)-210)*(H-12)/1140,r,0,tau);g.fillStyle=f;g.fill();g.lineWidth=2.5;g.strokeStyle=o;g.stroke()}

@@ -224,5 +224,5 @@ function dibujar(ap,o={}){
  let r;H.con([esc,0,0,esc,0,0],()=>{const S0=o.S0||F.esqueleto(pose,'tres',A);S0.yaw=yaw;const v=vistaDe(o.mira??yaw),co=S0.P(S0.cuello),nu=S0.P(S0.nuca),in2=Math.atan2(co[0]-nu[0],nu[1]-co[1])*.55+((pose.cab||0)*(yaw>112?-.6:1)+(o.cabeza||0))*G,kk=(ap.cabeza||.94)*(c.ca||1),a=C(in2)*kk,b=S(in2)*kk
   r=cuerpo(H,S0,pose,A,M,decorado(ap,yaw,o.espejo,o.chico),()=>o.cabezaFn?o.cabezaFn(H,S0):H.con([a,b,-b,a,co[0]+(yaw>60&&yaw<112?3:0),co[1]],()=>cabeza(H,v,rostro,M,ge,o.parpado??(o.seg?F.parpadeo(o.seg,ap):1))));if(pose.copa)H.capa('copa',()=>F.Tela.copa(H,r))})
  r.ops=H.ops;r.cabeza=[r.cabeza[0]*esc,r.cabeza[1]*esc];r.pies=r.pies.map(p=>[p[0]*esc,p[1]*esc]);return r}
-F.Tela.figura=tela2;F.Tela.marca=marca2;F.Dos={HUESOS,mat,cuerpo,cabeza,vistaDe,VC,GESTO,PELO,contorno,dibujar,medida,materiales,GIROS}
+F.Tela.figura=tela2;F.Tela.marca=marca2;F.Dos={HUESOS,mat,cuerpo,cabeza,vistaDe,VC,GESTO,PELO,contorno,dibujar,medida,materiales,GIROS,decorado,TRADUCE}
 })(FIG)
