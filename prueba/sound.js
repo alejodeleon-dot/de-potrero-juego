@@ -165,7 +165,7 @@ const Sonido=(()=>{
  }
 
  // Aviso del partido -> sonidos. lado: la pelota suena apenas hacia donde se la ve.
- const ladoPelota=()=>{try{return tope((viewX(b.x)-1380)/3600,-.33,.33)}catch{return 0}}
+ const ladoPelota=()=>{try{return tope((CamaraV.activa()?(viewY(b.y)-780)*CamaraV.signo()*1.9:viewX(b.x)-1380)/3600,-.33,.33)}catch{return 0}}
  const vario=(n=.05)=>1+(Math.random()*2-1)*n
  function festejar(M,home){
   if(M.ctx.currentTime-(M.gol??-9)<2)return;M.gol=M.ctx.currentTime

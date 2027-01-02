@@ -42,3 +42,5 @@
 @media(orientation:landscape) and (max-width:1000px){.mer-lista{grid-template-columns:minmax(0,1fr)}}
 @media(orientation:portrait) and (max-height:779px){#oficina .mer-hola{padding-top:54px}}
 @media(orientation:landscape) and (min-height:600px){.mer-tarj{flex-basis:232px}.mer-fila{align-items:center}}
+@media(max-width:400px) and (orientation:portrait){.mer-ren .mer-quien b{font-size:14.5px}}
+@media(orientation:landscape) and (max-width:740px){.mer-tarj .mer-quien b{font-size:15px}.mer-ren .mer-quien b{font-size:14px}}

@@ -145,7 +145,7 @@ const CARAS=new Map()
 function retrato(cv,u,o={}){
  const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return
  const d=Math.min(2,self.devicePixelRatio||1);cv.width=Math.round(w*d);cv.height=Math.round(h*d);const g=cv.getContext('2d'),z=w*d/112
- if(FIG.activo())return FIG.retrato(cv,Identidad.viste(u,{...(o.kit?{}:Identidad.puesto(S.c,0)),...(o.kit?{kit:o.kit}:{}),pattern:o.pattern??Identidad.patron(S.c,0),crest:o.crest??S.c.crest,emblema:o.emblema,capitan:!!o.cap,botin:o.botin}),{encuadre:o.entero?'entero':h<72?'chico':'busto',vista:o.ang<-1?'espalda':'tres',ancho:o.entero?335:290})
+ if(FIG.activo())return FIG.retrato(cv,Identidad.viste(u,{...(o.kit?{}:Identidad.puesto(S.c,0)),...(o.kit?{kit:o.kit}:{}),pattern:o.pattern??Identidad.patron(S.c,0),crest:o.crest??S.c.crest,emblema:o.emblema,capitan:!!o.cap,botin:o.botin}),{encuadre:o.entero?'entero':h<72?'chico':'busto',vista:o.ang<-1?'espalda':'tres',ancho:o.entero?335:290,...(o.pose?{pose:o.pose}:{})})
  const op={id:u.look,number:u.number||0,kit:u.position==='ARQ'?keeperKit:o.kit||kit(),pattern:u.position==='ARQ'?3:o.pattern??Identidad.patron(S.c,0),crest:o.crest??S.c.crest,cap:!!o.cap,keeper:u.position==='ARQ',still:true,ang:o.ang??.95,...(o.mas||{})}
  const clave=JSON.stringify([op,cv.width,cv.height,!!o.entero,prefs.style,typeof PUESTO!=='undefined'?PUESTO:0]),lista=CARAS.get(clave);if(lista){CARAS.delete(clave);CARAS.set(clave,lista);g.drawImage(lista,0,0);return}
  if(o.entero){const s=h*d/138;g.translate(w*d/2,h*d-11*s);g.scale(s,s)}else{g.translate(w*d/2,216*z);g.scale(1.95*z,1.95*z)}
@@ -172,7 +172,7 @@ function abrir(p,c,a={}){
  if(p==='patrocinadores'&&a.valla===undefined){const libre=[0,1,2].findIndex(i=>!ECON.boards(c)[i]&&!ECON.boardLock(c,i));S.valla=Math.max(0,libre)}
  hub.className='oficina';dibujar(false)
 }
-const cara=(u,cl='')=>'<canvas class="of-cara '+cl+'" data-cara="'+esc(u.pid)+'" aria-hidden="true"></canvas>'
+const cara=(u,cl='',pose='')=>'<canvas class="of-cara '+cl+'"'+(pose?' data-pose="'+pose+'"':'')+' data-cara="'+esc(u.pid)+'" aria-hidden="true"></canvas>'
 const barra=(n,cl='',tope=100)=>'<i class="of-barra '+cl+'"><u style="width:'+Math.max(0,Math.min(100,n/tope*100)).toFixed(1)+'%"></u></i>'
 const energia=u=>{const e=ECON.energyOf(u);return '<span class="of-ener '+(e>=80?'':e>=60?'media':'baja')+'" role="img" aria-label="Energía '+e+' de 100">'+barra(e)+'</span>'}
 // Lo que usan las pantallas de Potrero Clásico (oficina_clasico.js). S.c siempre es el club guardado.

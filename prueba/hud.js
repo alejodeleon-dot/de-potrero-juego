@@ -19,6 +19,9 @@ const canchas=()=>typeof VENUES==='undefined'?[]:Array.isArray(VENUES)?VENUES.ma
 const enPrevia=(i,ayuda)=>({val:()=>opts[i],set:v=>{opts[i]=v;Arranque.recordar(opts)},ayuda})
 const OPCIONES={
  cam:{t:'Cámara',lista:()=>[[3,mapaClasico()?'Estable':'1 · Estable','Mantiene la altura y se acomoda para mostrarte compañeros.'],[4,mapaClasico()?'Zoom':'2 · Zoom','Se aleja en campo abierto, se acerca en el área y marca con flechas a los que no se ven.'],[1,mapaClasico()?'Fija':'La de antes','La cámara de la versión 0.4.1.']],val:()=>lens.index,set:v=>selectShot(v)},
+ // Solo en Potrero Clásico; en Original el partido se ve siempre de costado. La de siempre es la primera y la que viene puesta.
+ camV:{t:'Vista',lista:()=>mapaClasico()?[['clasica','Clásica','La de siempre: elegís abajo cómo se mueve.'],...Object.entries(CamaraV.PRESETS).map(([k,q])=>[k,q.name,q.texto]),['personal','Tuya','Con tus medidas.']]:[],val:()=>CamaraV.pref().id,set:v=>CamaraV.elegir(v)},
+ camArriba:{t:'Atacás',lista:()=>mapaClasico()&&CamaraV.pref().id!=='clasica'?[[true,'Siempre arriba','Los dos tiempos atacás hacia arriba.'],[false,'Según el lado','En el segundo tiempo atacás hacia abajo. Mejor con el teléfono acostado.']]:[],val:()=>CamaraV.pref().arriba,set:v=>CamaraV.orientar(v)},
  tempo:{t:'Ritmo',lista:()=>TEMPOS.map((t,i)=>[i,t.name,'De arco a arco a fondo: unos '+String(cruce(t)).replace('.',',')+' segundos. Tocá Seguir para sentirlo.']).filter(([i])=>!TEMPOS[i].antes||i===prefs.tempo),val:()=>tempoIndex,set:v=>setTempo(v)},
  arco:{t:'Arco',lista:()=>ARCOS.map((a,i)=>[i,['Chico','Mediano','Grande','Justo'][i]||a.name,i===3?'Cada formato con el arco que le queda mejor.':a.n?'Mide de ancho lo que '+a.n+' jugadores de alto.':'El arco de la versión 0.4.1.'])},
  circulo:{t:'Círculo',lista:()=>CIRCULOS.map((a,i)=>[i,['Chico','Mediano','Grande','Justo'][i]||a.name,a.largo?'Una quinta parte del largo, como en una cancha de verdad. Solo cambia el dibujo.':a.n?'El círculo central mide '+a.n+' jugadores. Solo cambia el dibujo.':'El círculo de la versión 0.4.1.'])},
@@ -44,12 +47,13 @@ const OPCIONES={
  ropa:{t:'Camiseta',lista:()=>[[0,'Titular'],[1,'Alternativa']],val:()=>awayKit,set:v=>{awayKit=v},ayuda:'Con cuál salís a la cancha.'},
  edge:{t:'Correr',lista:()=>[[true,'Con la palanca','Llevá la palanca hasta el borde para correr.'],[false,'Solo botón','Corrés únicamente con el botón Correr.']]}
 }
-const PANELES={camara:['cam','gente','names'],sonido:['mute','volFx','volCrowd','volUi'],controles:['edge']}
+const PANELES={camara:['camV','camArriba','cam','gente','names'],sonido:['mute','volFx','volCrowd','volUi'],controles:['edge']}
 // Lo que define el partido se elige antes de jugar: con la pelota en juego no se cambia.
-const PREVIAS=['tempo','arco','circulo','venue'],AMISTOSO=['formato','nivel','duracion','tipo','campo','ropa'],GENERALES=['cam','gente','style','quality','fps','names','edge']
+const PREVIAS=['tempo','arco','circulo','venue'],AMISTOSO=['formato','nivel','duracion','tipo','campo','ropa'],GENERALES=['camV','camArriba','cam','gente','style','quality','fps','names','edge']
 const valor=k=>{const o=OPCIONES[k];if(o.val)return o.val();const v=prefs[k],L=o.lista();return L.some(x=>x[0]===v)?v:o.def!==undefined&&typeof v==='number'?L.reduce((a,z)=>Math.abs(z[0]-v)<Math.abs(a-v)?z[0]:a,L[0][0]):o.def??L[0]?.[0]}
 const explica=k=>{const o=OPCIONES[k],x=o.lista().find(x=>x[0]===valor(k));return x?.[2]||o.ayuda||''}
 function fila(k,larga=false){
+ if(k==='cam'&&CamaraV.activa())return '' // con una vista desde atrás, los movimientos de la de costado no se usan
  const o=OPCIONES[k],L=o.lista();if(L.length<2)return ''
  return '<div class="fila'+(L.length>3&&L!==NIVELES?' ancha':'')+'" data-k="'+k+'"><span>'+o.t+'</span><div class="seg" role="group" aria-label="'+o.t+'" style="--n:'+L.length+'">'+L.map((x,i)=>'<button data-op="'+k+'" data-i="'+i+'" aria-pressed="'+(x[0]===valor(k))+'">'+x[1]+'</button>').join('')+'</div>'+(larga?'<small>'+explica(k)+'</small>':'')+'</div>'
 }
@@ -67,17 +71,18 @@ function tocarOpcion(el){
  const k=el.dataset.op;if(!OPCIONES[k])return false
  const antes=valor(k),v=OPCIONES[k].lista()[el.dataset.i][0]
  if(antes!==v)ultima={k,a:antes,b:v}
- elegir(k,v);return true
+ elegir(k,v);if(k==='camV'&&sheetMode==='pausa')abrirPausa() // cambian las filas que siguen
+ return true
 }
 let sheetMode=''
 const enClasico=()=>typeof PaginasCla!=='undefined'&&mapaClasico() // textos cortos y ropa de Potrero Clásico
 const sheetOpen=()=>sheetMode!==''
 function openSheet(mode,html,tools=false){
  sheetMode=mode;$('#sheetBody').innerHTML=html;$('#tools').hidden=!tools
- $('#sheet').classList.toggle('pausa',tools);document.body.classList.toggle('pausado',tools);$('#sheet').hidden=false;$('#sheet').scrollTop=0
+ $('#sheet').classList.toggle('pausa',tools);document.body.classList.toggle('pausado',tools);document.body.classList.toggle('con-hoja',true);$('#sheet').hidden=false;$('#sheet').scrollTop=0
  if(tools)abrirPausa()
 }
-function closeSheet(){sheetMode='';$('#sheet').hidden=true;document.body.classList.toggle('pausado',false)}
+function closeSheet(){sheetMode='';$('#sheet').hidden=true;document.body.classList.toggle('pausado',false);document.body.classList.toggle('con-hoja',false)}
 function sheetDefault(){if(sheetMode==='pausa')pause();else if(sheetMode){closeSheet();advancePhase()}}
 // Un oficial queda guardado: salir no cuesta nada y no pide confirmación. El rápido se pierde, por eso pide dos toques.
 // La pausa deja la cancha a la vista: cámara, arco, jugadores y cancha se comparan en el momento.
@@ -89,9 +94,9 @@ function pause(){
 }
 function interrupt(){if(!paused&&!menuOpen&&!ended&&!sheetOpen())pause()}
 function abrirPausa(){
- for(const k in PANELES)$('[data-pane='+k+']').innerHTML=PANELES[k].map(x=>fila(x)).join('')+(k!=='controles'?'':'<button class="wide" data-sheet="neutral">Restablecer controles</button>'+(enClasico()?'<details><summary>Cómo se juega</summary><p class="ayuda">'+AYUDA+'</p></details>':'<p class="ayuda">'+AYUDA+'</p>'))
+ for(const k in PANELES)$('[data-pane='+k+']').innerHTML=PANELES[k].map(x=>fila(x)+(x==='camV'&&enClasico()?'<button class="wide" data-sheet="camara">Medidas y radar</button>':'')).join('')+(k!=='controles'?'':'<button class="wide" data-sheet="neutral">Restablecer controles</button>'+(enClasico()?'<details><summary>Cómo se juega</summary><p class="ayuda">'+AYUDA+'</p></details>':'<p class="ayuda">'+AYUDA+'</p>'))
  $('#planilla').innerHTML=match&&match.phase!=='prepartido'?sheetStats():'<p>La planilla aparece cuando empieza el partido.</p>'
- $('#exit').textContent=game?.quick?'Salir del partido':'Guardar y salir';ultima=null;verSolapa(solapa)
+ $('#exit').textContent=game?.demo?'Salir de la prueba':game?.quick?'Salir del partido':'Guardar y salir';ultima=null;verSolapa(solapa)
 }
 function verSolapa(k){
  solapa=k
@@ -136,7 +141,7 @@ const safeName=s=>String(s??'').replace(/[&<>"']/g,'').slice(0,32)
 const scoreLine=()=>safeName(homeAbbr())+' <em>'+goals+' – '+away+'</em> '+foe.abbr
 function showBreak(phase){
  if(enClasico())return openSheet(phase,PaginasCla.descanso(phase))
- const T={entretiempo:['Entretiempo','Cambian de lado. En el segundo tiempo atacás hacia la izquierda.','Jugar el segundo tiempo'],
+ const T={entretiempo:['Entretiempo',!CamaraV.activa()?'Cambian de lado. En el segundo tiempo atacás hacia la izquierda.':CamaraV.pref().arriba?'Cambian de lado. Vos seguís atacando hacia arriba.':'Cambian de lado. En el segundo tiempo atacás hacia abajo.','Jugar el segundo tiempo'],
   finalreg:['Final de los 90′','Empate en una eliminatoria: se juegan dos suplementarios de 15′.','Ir al alargue'],
   descanso:['Descanso del alargue','Cambian de lado otra vez.','Jugar los últimos 15′'],
   penprevia:['Penales','Cinco por lado y, si siguen iguales, muerte súbita. Pateás y también atajás.','Ir a los penales']}[phase]
@@ -152,11 +157,12 @@ function bindSheet(){
   if(el.dataset.tab){verSolapa(el.dataset.tab);return}
   if(a==='seguir')pause()
   else if(a==='avanzar'){closeSheet();last=performance.now();acc=0;advancePhase()}
+  else if(a==='camara')CamaraMenu.abrir({vuelve:abrirPausa})
   else if(a==='neutral'){clear('botón de pausa');el.textContent='Controles en neutral ✓'}
   else if(a==='comparar'&&ultima){elegir(ultima.k,valor(ultima.k)===ultima.b?ultima.a:ultima.b);pressTools()}
  }
  // Abandonar pide un segundo toque: está cerca del pulgar y se pierde el partido.
- document.addEventListener('click',e=>{const el=e.target;if(el?.id==='exit'&&game?.quick&&el.textContent!=='Tocá otra vez para abandonar'){el.textContent='Tocá otra vez para abandonar';e.stopPropagation();e.preventDefault()}},true)
+ document.addEventListener('click',e=>{const el=e.target;if(el?.id==='exit'&&game?.quick&&!game.demo&&el.textContent!=='Tocá otra vez para abandonar'){el.textContent='Tocá otra vez para abandonar';e.stopPropagation();e.preventDefault()}},true)
 }
 // Respuesta de los botones: se encienden en el mismo toque, antes de que el juego resuelva la orden,
 // y quedan encendidos al menos 110 ms para que un toque rápido también se vea.
@@ -236,11 +242,12 @@ function hud(){
  const traba=!mia&&trabado>clock;if(cache.traba!==traba){cache.traba=traba;for(const k of ['pass','shot'])$('#'+k).classList.toggle('wait',traba)}
 }
 function minimap(){
+ if(Radar.manda())return // con una vista desde atrás, el mapa es el radar
  const el=$('#map'),g=el.getContext('2d'),W=300,H=156,s=viewSign()
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.fillStyle=enClasico()?'#4b8f4af2':'#0a3d38f2';g.fillRect(0,0,W,H)
  g.strokeStyle='#ffffff8c';g.lineWidth=3;g.strokeRect(6,6,W-12,H-12);g.beginPath();g.moveTo(W/2,6);g.lineTo(W/2,H-6);g.stroke()
  g.beginPath();g.ellipse(W/2,H/2,22,18,0,0,tau);g.stroke();for(const x of [6,W-44])g.strokeRect(x,H*.29,38,H*.42)
- const pin=(x,y,f,r,o='#071f2e')=>{g.beginPath();g.arc(6+(viewX(x)-180)*(W-12)/2400,6+(viewY(y)-210)*(H-12)/1140,r,0,tau);g.fillStyle=f;g.fill();g.lineWidth=2.5;g.strokeStyle=o;g.stroke()}
+ const q=CamaraV.activa()&&CamaraV.signo()<0,pin=(x,y,f,r,o='#071f2e')=>{g.beginPath();g.arc(6+((q?FIELD.width-viewX(x):viewX(x))-180)*(W-12)/2400,6+((q?2*FIELD.mid-viewY(y):viewY(y))-210)*(H-12)/1140,r,0,tau);g.fillStyle=f;g.fill();g.lineWidth=2.5;g.strokeStyle=o;g.stroke()}
  const A=homeKit()[0]===roses[0]?'#4ef4ef':'#4ee6e0'
  pin(gloves[0].x,keepers[0],A,6);pin(gloves[1].x,keepers[1],'#ff7862',6)
  units.forEach((u,i)=>{if(i!==selected)pin(u.x,u.y,u.red?'#ff7862':A,7)})

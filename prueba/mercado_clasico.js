@@ -39,7 +39,7 @@ const barra=(api,of)=>'<div class="mer-barra">'+UI.seg('ver',[['fichar','Fichar'
  +(U.ver==='fichar'&&puestos().length?'<div class="mer-puestos"><p>'+puestos().map(dice).join(' · ')+'</p><button type="button" data-p="limpiar">Limpiar</button></div>':'')+'</div>'
 function fichar(api){
  const L=lista(api),hay=gente(api).length
- if(!L.length)return '<div class="mer-nada">'+UI.ico('fichajes',64)+'<h3>'+(hay?'Nadie con esos filtros':'Fichaste a todos')+'</h3><p>'+(hay?'Probá con menos filtros.':'Hay gente nueva en '+part(dias(api.c))+'.')+'</p>'+(hay?P('limpiar','Ver a todos'):'')+'</div>'
+ if(!L.length)return '<div class="mer-nada">'+UI.ico('mercado',64)+'<h3>'+(hay?'Nadie con esos filtros':'Fichaste a todos')+'</h3><p>'+(hay?'Probá con menos filtros.':'Hay gente nueva en '+part(dias(api.c))+'.')+'</p>'+(hay?P('limpiar','Ver a todos'):'')+'</div>'
  return '<div class="mer-fila" data-rollo data-fila>'+L.map(o=>tarjeta(o,api)).join('')+'</div>'
 }
 function renglon(u,api,b){
@@ -75,7 +75,7 @@ function quiero({pid},api){
 }
 function hola({pid,por},api){
  const c=api.c,u=c.team.find(v=>v.pid===pid);if(!u)return '';const q=c.team.find(v=>v.pid===por)
- return UI.PASTO+'<div class="mar-papeles" aria-hidden="true">'+Array.from({length:22},(_,i)=>'<i style="--x:'+(i*37%100)+'%;--d:'+(i*53%40/100)+'s;--g:'+(i*97%360)+'deg;background:'+['#ffd442','#e5322d','#2a8be8','#3fae3a','#fff'][i%5]+'"></i>').join('')+'</div>'+Clasico.rot('¡Bienvenido!',{h:34,max:290,tinta:'oro'})+'<div class="mer-llega">'+api.cara(u,'entero')+'</div><p><b>'+esc(u.name)+'</b><span>Camiseta '+u.number+'</span></p><div class="mer-acc">'+UI.boton('Al banco','data-of="cerrar"',q?'':'oro')+(q?P('titular:'+esc(pid)+':'+esc(q.pid),'Titular','oro','aria-label="Ponerlo de titular por '+esc(q.name)+'"'):'')+'</div>'+(q?'<small>Entraría por '+esc(q.name)+'</small>':'')
+ return UI.PASTO+'<div class="mar-papeles" aria-hidden="true">'+Array.from({length:22},(_,i)=>'<i style="--x:'+(i*37%100)+'%;--d:'+(i*53%40/100)+'s;--g:'+(i*97%360)+'deg;background:'+['#ffd442','#e5322d','#2a8be8','#3fae3a','#fff'][i%5]+'"></i>').join('')+'</div>'+Clasico.rot('¡Bienvenido!',{h:34,max:290,tinta:'oro'})+'<div class="mer-llega">'+api.cara(u,'entero','celebrando')+'</div><p><b>'+esc(u.name)+'</b><span>Camiseta '+u.number+'</span></p><div class="mer-acc">'+UI.boton('Al banco','data-of="cerrar"',q?'':'oro')+(q?P('titular:'+esc(pid)+':'+esc(q.pid),'Titular','oro','aria-label="Ponerlo de titular por '+esc(q.name)+'"'):'')+'</div>'+(q?'<small>Entraría por '+esc(q.name)+'</small>':'')
 }
 function mio({pid,bid},api){
  const c=api.c,u=c.team.find(v=>v.pid===pid);if(!u)return '<h2>Ya no está</h2>'+UI.boton('Volver','data-of="cerrar"')
@@ -108,7 +108,7 @@ function alTocar(v,x,y,el,api){
 }
 // Al cambiar un filtro la fila vuelve a empezar: quedarse a mitad de otra lista confunde.
 function arriba(api){const q=api.Q('.mer-fila');if(q)q.scrollLeft=0;api.dibujar()}
-OficinaCla.pagina('fichajes',{t:'Mercado',corto:'Mercado',ico:'fichajes',
+OficinaCla.pagina('fichajes',{t:'Mercado',corto:'Mercado',ico:'mercado',
  sub:api=>U.ver==='vender'?api.c.team.length+' de '+R().squadMax+' jugadores':'Cambia en '+part(dias(api.c)),
  html(api){if(!hub.querySelector('#oficina.ofc-fichajes')){U.ver='fichar';U.f={}}const of=ECON.bids(api.c,api.clubes());return '<div class="mer '+U.ver+'">'+barra(api,of)+(U.ver==='vender'?vender(api,of):fichar(api))+'</div>'},
  alTocar,hojas:{mira,quiero,hola,mio,venta,filtros}})

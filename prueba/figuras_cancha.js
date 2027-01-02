@@ -8,6 +8,9 @@ const mxA=(a,b,k)=>a.map((x,i)=>mez(x,b[i]??x,k))
 const ABIERTAS=['punos','avion','rodillas','pide','abrazo'],PARADO=['cintura','senala','pide','triste','respira']
 // Huesos en unidades del partido, sacados de los de la figura: lo que se ve en la ficha es lo que corre.
 const huesos=c=>({L1:129*c.la/K,L2:129*c.la/K,T:190*c.to/K,HO:61*c.ho/K,CA:20/K,B1:88*(c.lb||1)/K,B2:82*(c.lb||1)/K,TO:27*(c.pie||1)/K})
+// Parados sin la pelota, en Potrero Clásico: codos apenas flexionados y manos sueltas o en puño, pegadas al cuerpo. Un brazo estirado con la palma abierta se lee como un reclamo.
+const clasica=()=>typeof mapaClasico==='function'&&mapaClasico()
+const REPOSO=[[[-.16,.3,.34,.02],[.02,.34,.62,-.1]],[[.06,.36,.7,-.16],[-.2,.3,.26,.04]],[[-.08,.32,.46,0],[-.12,.3,.36,.04]],[[.08,.34,.78,-.2],[.02,.34,.66,-.14]]],MANO=[['relajada','puno'],['puno','relajada'],['relajada','relajada'],['puno','puno']]
 // ---- El esqueleto. Ejes del cuerpo: [adelante, derecha, arriba].
 function armar(o,c,esc){
  const {id=0,phase=0,run=0,pace=0,hit=0,wind=0,low=0,getup=0,ready=false,throwing=false,dive=0,diveSide=1,high=false,ciclo,rumbo=0,lat=0,giro=0,pose='',pk=0,pt=0,aliento,toque=false,conduce=0,ang}=o
@@ -27,7 +30,7 @@ function armar(o,c,esc){
   if(pose==='punos'){hh+=salto*ZP;incl=mez(incl,-.16,ZK)}
   if(pose==='freno'){hh-=3*ZP;hf-=2*ZP;incl=mez(incl,-.3,ZK);yh+=.45*ZK;cab+=.2*ZK}}
  // ---- pies: dónde van
- const pies=[-1,1].map(j=>{const Qz=j<0?PI2:PD,mp=m.pies[j<0?0:1];let f=mez(mp[0]*.7*quieto+(1-quieto)*j*2,Qz.f*C(rumbo),pace),r=mez(mez(j*7.4,mp[1]*.84,quieto)*(ready?1.55:1),j*mez(3.2,11,lat)+Qz.f*S(rumbo),pace),h=mez(B.TO,Qz.h-6.4+B.TO,pace),tip=Qz.tip*pace,gi=j*mp[2]*(1-pace)*(ready?1.2:1)
+ const pies=[-1,1].map(j=>{const Qz=j<0?PI2:PD,mp=m.pies[j<0?0:1];let f=mez(mp[0]*.7*quieto+(1-quieto)*j*2,Qz.f*C(rumbo),pace),r=mez(mez(j*7.4,mp[1]*.84,quieto)*(ready?1.55:1),j*mez(F.gen()==='nuevo'?4.9:3.2,11,lat)+Qz.f*S(rumbo),pace),h=mez(B.TO,Qz.h-6.4+B.TO,pace),tip=Qz.tip*pace,gi=j*mp[2]*(1-pace)*(ready?1.2:1)
   if(conduce&&pace)r+=j*1.2*conduce
   if(KT){if(j>0){const w=kp1;f=mez(f,w[1]*.94,KK);h=mez(h,w[2]*.94,KK);tip=mez(tip,w[3],KK);r=mez(r,w[4]*(toque?.3+.7*Math.abs(si):1),KK);gi=mez(gi,w[5],KK)}
    else{const t=KT.punta*su(lim((KQ-.36)/.2,0,1))*(1-su(lim((KQ-.72)/.22,0,1))),[df,dh]=X.rueda(t,B.TO);f=mez(f,(toque?-1:4)+df,KK);h=mez(h,dh,KK);tip=mez(tip,-t,KK);r=mez(r,toque?-3:-4.5,KK);gi=mez(gi,-.2,KK)}}
@@ -44,7 +47,7 @@ function armar(o,c,esc){
   // El pie acompaña la canilla cuando va en el aire: nunca se quiebra el tobillo.
   return {j,c:H,k:R,t:P,fm:perp(V,mu),fc:perp(V,ca),pu,ar,r,p}}
  // ---- brazos
- let brs=0;const brazo=j=>{const i=j<0?0:1;let A=m.brazos[i].map((x,n)=>n===1?Math.min(x,.46):x),mano='relajada'
+ let brs=0;const brazo=j=>{const i=j<0?0:1;const cla=clasica();let A=cla?REPOSO[tipo][i].map((x,n)=>x+(n===2?aire*.03:0)):m.brazos[i].map((x,n)=>n===1?Math.min(x,.46):x),mano=cla?MANO[tipo][i]:'relajada'
   if(pace){const [ad,cr,at]=m.corre.br,v=lat?0:lim(j*sw/Math.max(.01,pace)*cu.braceo,-1,1)*mez(.7,1,run);let Y=cr.map((x,n)=>v>0?mez(x,ad[n],v):mez(x,at[n],-v));if(lat)Y[1]+=lat*.35
    if(v<0){const z=Math.max(0,si),t=Math.max(0,-si);Y[0]*=1-.4*z;Y[1]+=-v*(.16*z+.3*t*ac*1.6)}else{const t=Math.max(0,-si)*v;Y[2]-=.7*t;Y[3]+=.2*t}
    if(conduce){const W=j<0?[.5+v*.25,.72,1.62+v*.2,.5]:[-.95+v*.2,.72,.3+v*.25,.7];Y=Y.map((x,n)=>mez(x,W[n],conduce))}else if(v>0&&!lat){const z=Math.max(0,si)*v;Y[1]+=.16*z;Y[3]+=.2*z}
@@ -53,7 +56,7 @@ function armar(o,c,esc){
   if(KT){A=mxA(A,X.pista(j<0?KT.izq:KT.der,KQ).slice(1).map((x,n)=>n%2?x*.72:x),KK);if(KK>.3)mano=KT.mano==='puno'?'puno':'abierta'}
   if(throwing){A=[2.7,.45,2.95,.06];mano='abierta'}
   if(low){A=mxA(A,j<0?[1.5,.62,1.75,.5]:[-.75,.5,-.35,.3],Q);mano='abierta'}
-  if(Z){const z=Z.brazos[i],alza=n=>ac>.3?j===(C(ang)<0?1:-1):i===n,Y=pose==='freno'?(j<0?[.76,.9,1.34,.71]:[-.55,.81,-.05,.86]):pose==='pide'?(alza(id%2?0:1)?[2.2,.95,2.75,.4+.2*S(pt*7)]:[-.2,.45,.35,.2]):pose==='punos'?(alza(id%2?1:0)?[2.6,.5,2.95,.3+.12*S(pt*10)]:[-.1,1,2.6,.3]):pose==='abrazo'?[.9,1.2,1.5,.95]:pose==='rodillas'?[2,1.15,2.6,.62+.15*S(pt*8)]:z;A=mxA(A,Y,ZK);if(ZK>.4)mano=({senala:j<0?'senala':'puno',punos:'puno',cintura:'puno',triste:'relajada',respira:'puno'})[pose]||'abierta'}
+  if(Z){const z=Z.brazos[i],alza=n=>ac>.3?j===(C(ang)<0?1:-1):i===n,Y=pose==='freno'?(j<0?[.76,.9,1.34,.71]:[-.55,.81,-.05,.86]):pose==='pide'?(alza(id%2?0:1)?cla?[1.5+.5*Math.abs(si),1.28-.5*Math.abs(si),2.1,.98-.35*Math.abs(si)+.14*S(pt*7)]:[2.2,.95,2.75,.4+.2*S(pt*7)]:cla?REPOSO[2][0]:[-.2,.45,.35,.2]):pose==='punos'?(alza(id%2?1:0)?[2.6,.5,2.95,.3+.12*S(pt*10)]:[-.1,1,2.6,.3]):pose==='abrazo'?[.9,1.2,1.5,.95]:pose==='rodillas'?[2,1.15,2.6,.62+.15*S(pt*8)]:z;A=mxA(A,Y,ZK);if(ZK>.4)mano=({senala:j<0?'senala':'puno',punos:'puno',cintura:'puno',triste:'relajada',respira:'puno'})[pose]||'abierta';if(cla&&pose==='pide'&&!alza(id%2?0:1)&&ZK>.4)mano='relajada'}
   if(A[0]>1.9&&ZK>.4)brs++
   const H=mas(mas(nuca,gira(yh,[-.6,j*(B.HO-1.8),0])),eje,-(5-j*hom*B.HO)),dir=(p,ab)=>gira(yh,[S(p)*C(ab),j*S(ab),-C(p)*C(ab)]);let E=mas(H,dir(A[0],A[1]),B.B1),N=mas(E,dir(A[2],A[3]),B.B2)
   const ap=pose==='respira'?ZK*(1-pace):pose==='cintura'&&ZK>.5?ZK:j>0?Q:0
@@ -64,10 +67,11 @@ function armar(o,c,esc){
  return {cad,nuca,eje,pL,bL,yh,yc,cab,incl,lat2,ZS:Math.max(ZS,Q*.7,D*.8),ZP,Q,D,quieto,brs}}
 // ---- De la coreografía a FIG: el lado derecho pasa a izquierdo cuando la figura va en espejo.
 const CORTE={frente:[0,24],tres:[24.1,72],perfil:[72.1,112],atras:[112.1,158],espalda:[158.1,180]},ULTIMA=new Map(),MARGEN=8
-function vistaFija(o,yaw){const v=F.Dos.vistaDe(yaw);if(!o.firma)return v;const k=o.id+'/'+o.number+'/'+o.kit,a=ULTIMA.get(k);if(a&&a!==v&&yaw>CORTE[a][0]-MARGEN&&yaw<CORTE[a][1]+MARGEN)return a;if(ULTIMA.size>60)ULTIMA.clear();ULTIMA.set(k,v);return v}
+// Volver a la dirección que se acaba de dejar pide girar más: sin eso, el que corre con un leve zigzag parpadea entre dos dibujos.
+function vistaFija(o,yaw){const v=F.Dos.vistaDe(yaw);if(!o.firma)return v;const k=o.id+'/'+o.number+'/'+o.kit,A=ULTIMA.get(k),a=A?.v,ya=clock-(A?.t??-9),m=A&&v===A.antes&&ya>=0&&ya<.35?24:MARGEN;if(a===v||A&&yaw>CORTE[a][0]-m&&yaw<CORTE[a][1]+m)return a;if(ULTIMA.size>60)ULTIMA.clear();ULTIMA.set(k,{v,antes:a,t:clock});return v}
 function esqueleto(o,ap,c,esc){
  let ang=o.ang;{const s0=S(ang),c0=C(ang)<0?-1:1,ir=(s2,k)=>{const a=Math.atan2(s2,c0*Math.sqrt(1-s2*s2))-o.ang;ang=o.ang+Math.atan2(S(a),C(a))*k},piso=Math.max(o.low*(1-o.getup),o.pose==='caida'?1:0)
-  if(piso&&Math.abs(s0)>.35)ir(s0<0?-.35:.35,piso);else if((o.throwing||ABIERTAS.includes(o.pose)&&o.pk)&&s0>-.4&&s0<.74)ir(.74,o.throwing?1:o.pk*(1-Math.min(1,o.pace)))}
+  const to=F.gen()==='nuevo'&&!o.pose?.62:.35;if(piso&&Math.abs(s0)>to)ir(s0<0?-to:to,piso);else if((o.throwing||ABIERTAS.includes(o.pose)&&o.pk)&&s0>-.4&&s0<.74)ir(.74,o.throwing?1:o.pk*(1-Math.min(1,o.pace)))}
  const R=armar({...o,ang},c,esc),esp=C(ang)<-.001,a2=esp?PI-ang:ang,yaw=lim(90-Math.atan2(S(a2),C(a2))/G,0,180),y=yaw*G,sy=S(y),cy=C(y),lado=esp?1:-1,dp=mez(.34,.6,Math.max(R.ZS,R.D*.9)),kp=o.pace*(1-R.ZP)*(1-R.Q)
  const q3=p=>[p[0]*K,p[1]*lado*K,p[2]*K],d3=p=>[p[0],p[1]*lado,p[2]],base=v=>[v[0]*sy+v[1]*cy,-v[2]+(v[0]*cy-v[1]*sy)*dp,v[0]*cy-v[1]*sy]
  const P=q=>{const r=base(q);if(q.z){r[1]+=q.z*(o.piso-dp);r[0]+=q.z*o.fuga*(esp?-1:1)}return r}
@@ -76,7 +80,7 @@ function esqueleto(o,ap,c,esc){
  const L=R.pL.map(pier),W=R.bL.map(bra),I=L.find(x=>x.l>0),De=L.find(x=>x.l<0),bI=W.find(x=>x.l>0),bD=W.find(x=>x.l<0),nuca=q3(R.nuca),eje=d3(R.eje),fT=d3([C(R.yh),S(R.yh),0]),T=mas(mas(nuca,eje,27),fT,5),giroT=R.yh*lado/G
  // La vista la decide el rumbo del cuerpo, con margen y memoria. El vaivén de los hombros solo mueve la tela: nunca cambia de cara en plena zancada.
  const vi=vistaFija(o,yaw),[v0,v1]=CORTE[vi],gi=lim(yaw-giroT*.45,v0,v1)
- return {S0:{P,P0:base,inc:dp,I,D:De,bI,bD,pel:q3(R.cad),nuca,eje,cuello:T,giroT,suelo:R.ZS,cintaPuesta:1},esp,yaw:gi,vista:vi,cab:R.cab,R,pose:{mI:bI.mano,mD:bD.mano}}}
+ return {S0:{P,P0:base,inc:dp,I,D:De,bI,bD,pel:q3(R.cad),nuca,eje,cuello:T,giroT,suelo:R.ZS,cintaPuesta:1},esp,yaw:gi,yH:yaw-giroT*.6,yC:yaw-R.yc*lado/G*.6,vista:vi,cab:R.cab,R,pose:{mI:bI.mano,mD:bD.mano}}}
 // ---- Quién es y cómo está vestido, una vez por partido.
 const VESTIDOS=new Map()
 function vestido(o){const u=o.quien||{pid:'cancha'+o.id,name:'',look:o.id,number:o.number,position:o.keeper?'ARQ':''},k=[u.pid||u.name,u.look,o.number,o.kit,o.pattern,o.crest,o.cap,o.botin,o.keeper,o.marcaId||''].join('|'),t=VESTIDOS.get(k);if(t&&t.ropa===o.ropa&&t.esc===o.escudo&&t.marca===o.marca)return t
@@ -84,16 +88,17 @@ function vestido(o){const u=o.quien||{pid:'cancha'+o.id,name:'',look:o.id,number
  if(VESTIDOS.size>80)VESTIDOS.clear();VESTIDOS.set(k,r);return r}
 const gestoDe=o=>o.pose==='triste'?'frustracion':o.pose==='respira'?'cansancio':['punos','abrazo','avion','rodillas'].includes(o.pose)?'celebracion':o.hit||o.wind||o.low||o.dive?'concentrado':'neutral'
 const CABEZAS=new Map(),VC=['frente','tres','perfil','atras','espalda']
+const nuca=(ap,v)=>{const H=new F.Hoja(3,5),a=F.directo;F.directo=1;try{H.con([1,0,0,1,0,47],()=>F.Nuca(H,{...ap,alto:1,cabeza:1},v))}finally{F.directo=a}return H.ops}
 // La cabeza son cuarenta trazos que se repiten iguales: se pinta una vez por persona, vista y gesto.
 function cabezaLista(w,v,ge,gen,z){const k=w.n+v+ge+gen+z,t=CABEZAS.get(k);if(t){CABEZAS.delete(k);CABEZAS.set(k,t);return t}
- const e=document.createElement('canvas'),W=230,Hh=240;e.width=Math.ceil(W*z);e.height=Math.ceil(Hh*z);const g=e.getContext('2d');g.scale(z,z);g.translate(W/2,185);F.pinta(g,F.soloCabeza(w.ap,v,ge,gen));const r={img:e,W,Hh};CABEZAS.set(k,r);if(CABEZAS.size>110){const v0=CABEZAS.keys().next().value,q=CABEZAS.get(v0);q.img.width=q.img.height=0;CABEZAS.delete(v0)}return r}
+ const e=document.createElement('canvas'),W=230,Hh=240;e.width=Math.ceil(W*z);e.height=Math.ceil(Hh*z);const g=e.getContext('2d');g.scale(z,z);g.translate(W/2,185);F.pinta(g,F.Nuca&&gen==='nuevo'&&!F.Campo?.no&&(v==='atras'||v==='espalda')?nuca(w.ap,v):F.soloCabeza(w.ap,v,ge,gen,z>.42));const r={img:e,W,Hh};CABEZAS.set(k,r);if(CABEZAS.size>110){const v0=CABEZAS.keys().next().value,q=CABEZAS.get(v0);q.img.width=q.img.height=0;CABEZAS.delete(v0)}return r}
 const sombra=(g,Q)=>{const {S0,R,esp}=Q,p=[S0.I.t,S0.D.t].map(t=>{const q=S0.P([t[0],t[1],0]);return [q[0],q[1]]}),s=R.ZS,n=S0.P([S0.nuca[0],S0.nuca[1],0]),c=S0.P([S0.pel[0],S0.pel[1],0]),xs=s>.4?[n[0],c[0],p[0][0],p[1][0]]:[c[0],p[0][0]*.7+c[0]*.3,p[1][0]*.7+c[0]*.3],a=Math.min(...xs)-46,b=Math.max(...xs)+46,y=s>.4?(n[1]+c[1])/2+8:(p[0][1]+p[1][1])/2*.9
  g.fillStyle='#08182a55';g.beginPath();g.ellipse((a+b)/2+6,y+6,(b-a)/2,mez(25,36,s),0,0,7);g.fill()}
 function dibujar(g,o){
  const e={id:0,phase:0,run:0,pace:0,hit:0,wind:0,low:0,getup:0,dive:0,diveSide:1,piso:.5,fuga:0,rumbo:0,lat:0,giro:0,pose:'',pk:0,pt:0,ang:.95,kit:ocean,number:7,pattern:0,crest:0,...o},w=vestido(e),esc=(w.ap.alto||1)*.985,Q=esqueleto(e,w.ap,w.c,esc),gen=e.gen||F.gen(),k=esc/K,ge=gestoDe(e)
  g.save();g.scale(Q.esp?-k:k,k);g.lineJoin=g.lineCap='round';if(e.sombra!==false)sombra(g,Q)
  const ya=Q.yaw,v=e.dive?F.Dos.vistaDe(lim(ya-35*e.dive,0,180)):Q.vista,z=Math.min(1,Math.max(.12,Math.round(Math.hypot(g.getTransform().a,g.getTransform().b)*24)/24))
- const cabeza=(H,S0)=>{const c=S0.P(S0.cuello),n=S0.P(S0.nuca),p=S0.P(S0.pel),t=Math.atan2(n[0]-p[0],p[1]-n[1]),in2=t*mez(.35,.85,Math.max(Q.R.ZS,e.dive))+Q.cab*(ya>112?-.35:.55)*S(ya*G);H.ops.push({haz(g){const q=cabezaLista(w,v,ge,gen,z);g.save();g.translate(c[0],c[1]);g.rotate(in2);g.scale(1.02,1.02);g.drawImage(q.img,-q.W/2,-185,q.W,q.Hh);g.restore()}})}
- const r=F.enCancha(w.ap,{S0:Q.S0,giro:ya,fija:Q.vista,espejo:Q.esp,pose:Q.pose,cabezaFn:cabeza,gen,c:w.c});F.pinta(g,r);g.restore()}
-F.cancha={name:'Futbolistas',draw:dibujar,retrato:.95,esqueleto:(o,ap,c,esc)=>esqueleto(o,ap,c,esc),limpiar(){VESTIDOS.clear();ULTIMA.clear();for(const q of CABEZAS.values())q.img.width=q.img.height=0;CABEZAS.clear()},memoria:()=>({cabezas:CABEZAS.size,bytes:[...CABEZAS.values()].reduce((n,q)=>n+q.img.width*q.img.height*4,0)})}
+ const cabeza=(H,S0)=>{const c=S0.P(S0.cuello),n=S0.P(S0.nuca),p=S0.P(S0.pel),t=Math.atan2(n[0]-p[0],p[1]-n[1]),in2=t*mez(.35,.85,Math.max(Q.R.ZS,e.dive))+Q.cab*(ya>112?-.35:.55)*S(ya*G);H.ops.push({haz(g){const q=cabezaLista(w,v,ge,gen,z);g.save();g.translate(c[0],c[1]);g.rotate(in2);g.scale(gen==='nuevo'&&Q.esp&&(v==='frente'||v==='espalda')?-1.02:1.02,1.02);g.drawImage(q.img,-q.W/2,-185,q.W,q.Hh);g.restore()}})}
+ const r=gen==='nuevo'&&F.Campo&&!F.Campo.no?F.Campo.trazos(w.ap,{S0:Q.S0,giro:ya,giroH:Q.yH,giroC:Q.yC,espejo:Q.esp,pose:Q.pose,cabezaFn:cabeza,c:w.c,px:Math.hypot(g.getTransform().a,g.getTransform().b)}):F.enCancha(w.ap,{S0:Q.S0,giro:ya,fija:Q.vista,espejo:Q.esp,pose:Q.pose,cabezaFn:cabeza,gen,c:w.c});F.pinta(g,r);g.restore()}
+F.cancha={name:'Futbolistas',draw:dibujar,vistaDe:o=>ULTIMA.get(o.id+'/'+o.number+'/'+o.kit)?.v,retrato:.95,esqueleto:(o,ap,c,esc)=>esqueleto(o,ap,c,esc),limpiar(){VESTIDOS.clear();ULTIMA.clear();for(const q of CABEZAS.values())q.img.width=q.img.height=0;CABEZAS.clear()},memoria:()=>({cabezas:CABEZAS.size,bytes:[...CABEZAS.values()].reduce((n,q)=>n+q.img.width*q.img.height*4,0)})}
 })(FIG)

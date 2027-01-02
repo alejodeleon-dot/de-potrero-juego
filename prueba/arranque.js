@@ -33,6 +33,8 @@ const PISTAS=[
 const VISTA=2.2 // segundos mínimos a la vista: lo que se tarda en leer una línea y mirar el botón
 let E=leerClave(CLAVE),viva=false,hoy=PISTAS,nace=0,firmes={},ahora=null,veces={},callado={},hasta=0,bien=0,palanca=0,antes=0,escrito=''
 if(!Array.isArray(E.hechas))E.hechas=[]
+// Vuelve a leer lo guardado: al entrar y al salir del club de muestra cambia de dónde se lee.
+const relee=()=>{E=leerClave(CLAVE);if(!Array.isArray(E.hechas))E.hechas=[];viva=false}
 const guardar=()=>store.set(CLAVE,JSON.stringify({v:1,hechas:E.hechas,fin:!!E.fin,repetir:!!E.repetir,partidos:okNum(E.partidos)?E.partidos:0}))
 const sabe=id=>E.hechas.includes(id)
 const seg=()=>performance.now()/1000
@@ -46,7 +48,7 @@ function mostrar(boton,texto,cl=''){
 // El partido rápido no es el primero de nadie: ahí solo salen si las pediste en Configuración.
 function empieza(){
  const segundo=E.partidos===1;hoy=PISTAS.filter(x=>E.repetir||segundo||!x.despues)
- viva=!!game&&!lab&&!observe&&(E.repetir||!game.quick&&!E.fin&&(segundo||!jugo()))&&!hoy.every(x=>sabe(x.id))
+ viva=!!game&&!game.demo&&!lab&&!observe&&(E.repetir||!game.quick&&!E.fin&&(segundo||!jugo()))&&!hoy.every(x=>sabe(x.id))
  ahora=null;veces={};callado={};firmes={};hasta=bien=palanca=0;antes=seg();nace=0;escrito='x';mostrar('','')
 }
 // Al terminar un partido con pistas. Las del debut dejan una para el segundo; después, nunca más solas.
@@ -161,5 +163,5 @@ const sigla=n=>{const L=n.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f
 const otroNombre=(n,mio='',volvio=false)=>{const [a,b,...r]=NOMBRES,L=mio?[b,mio,...r,a]:NOMBRES;return mio&&n===mio&&!volvio?b:L[(L.indexOf(n)+1)%L.length]}
 const propio=n=>!!n&&!NOMBRES.includes(n)
 
-return {EXTRAS,jugo,previa,recordar,empieza,termina,saltear,repetir,tick,sigla,otroNombre,propio,rival,alDiaClasico,anotarClasico,historial,esClasico,tocaClasico,mano,recorte,siguiente,PISTAS,get activa(){return viva},get ahora(){return ahora?.x.id||''},get hechas(){return E.hechas},get repite(){return !!E.repetir}}
+return {EXTRAS,relee,jugo,previa,recordar,empieza,termina,saltear,repetir,tick,sigla,otroNombre,propio,rival,alDiaClasico,anotarClasico,historial,esClasico,tocaClasico,mano,recorte,siguiente,PISTAS,get activa(){return viva},get ahora(){return ahora?.x.id||''},get hechas(){return E.hechas},get repite(){return !!E.repetir}}
 })()

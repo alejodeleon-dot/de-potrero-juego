@@ -1,6 +1,9 @@
 /* Interfaz del partido. Los controles táctiles reservan su zona y la barra inferior ocupa solo el espacio libre. */
 :root{--sl:max(12px,env(safe-area-inset-left));--sr:max(12px,env(safe-area-inset-right));--st:max(10px,env(safe-area-inset-top));--sb:max(12px,env(safe-area-inset-bottom));--k:clamp(48px,15vh,64px);--pad:clamp(104px,31vh,132px);--deep:#071f2e;--gold:#ffcb40;--vos:#ffd52e;--tuyo:#54f0ff;--ellos:#ff8d73;--tiza:#fff6dc;--cartel:var(--dp-pano)}
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+/* En las pantallas de Potrero Clásico el dedo desplaza desde cualquier punto de la lista. Lo que se arrastra (canchas, ciudad, piezas) dice lo suyo en su hoja. */
+:where(#admin,#zona,#labfut,#oficina.ui,#clasico) :where(*){touch-action:pan-x pan-y}
+#clasico :is(.cla-modelos,.bar-ed,.ve-hoja) canvas{touch-action:pan-x pan-y}
 html,body{height:100%}
 body{margin:0;background:var(--deep);color:#fff7db;font:700 14px system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
 [hidden]{display:none!important}
@@ -127,7 +130,7 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 .fila{display:grid;grid-template-columns:78px 1fr;gap:4px 8px;align-items:center;margin-bottom:8px}.fila>span{font-size:14px;color:#a9d6dc}
 .fila .seg{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:4px;background:#0a2a3a;border-radius:13px;padding:3px}
 .fila.ancha .seg{grid-column:1/-1;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:auto}.fila small{grid-column:1/-1}
-.fila.ancha[data-k=style] .seg{grid-template-columns:repeat(3,1fr);grid-auto-flow:row}
+.fila.ancha[data-k=style] .seg,.fila.ancha[data-k=camV] .seg{grid-template-columns:repeat(3,1fr);grid-auto-flow:row}
 #sheet .fila button{min-width:0;min-height:44px;padding:2px;font-size:13px;line-height:1.1;background:none;border-radius:10px;color:#fff}
 #sheet .fila.ancha button{font-size:12.5px;letter-spacing:-.02em}
 #sheet .fila button[aria-pressed=true]{background:var(--gold);color:var(--deep)}#sheet .fila button:active{background:#2a6f86}

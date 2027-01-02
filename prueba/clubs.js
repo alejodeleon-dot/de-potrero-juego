@@ -62,6 +62,8 @@ function kitContra(f,kit,pattern=3){
 function setFoe(id,kit,pattern){const f=foeById(id);foe=kit?{...f,kit:kitContra(f,kit,pattern)}:f;return foe}
 // Escudo propio de cada club. Tres siluetas (crest) y el dibujo del barrio adentro. Mismo tamaño que badge().
 function escudoDe(f,kit=f.kit){
+ // En Potrero Clásico cada club tiene su escudo de siempre, se ponga la camiseta que se ponga (escudos_clubes.js).
+ if(typeof EscudosClubes!=='undefined'&&typeof mapaClasico==='function'&&mapaClasico()&&EscudosClubes.de(f.id))return EscudosClubes.svg(f,{titulo:''})
  const forma=['M4 7L36 1L68 7V39Q66 64 36 77Q6 64 4 39Z','M36 2Q70 2 70 38Q70 76 36 78Q2 76 2 38Q2 2 36 2Z','M5 5H67V46Q67 62 36 78Q5 62 5 46Z'][f.crest]
  return '<svg class="shield" viewBox="0 0 72 80" role="img" aria-label="Escudo de '+f.name+'"><path d="'+forma+'" fill="'+kit[0]+'" stroke="#0b1d28" stroke-width="7"/><path d="'+forma+'" fill="none" stroke="'+kit[1]+'" stroke-width="3.5"/><path transform="translate(14 15) scale(1.1)" fill="'+kit[1]+'" fill-rule="evenodd" d="'+f.emb+'"/></svg>'
 }

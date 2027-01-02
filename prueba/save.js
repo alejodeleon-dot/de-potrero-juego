@@ -97,6 +97,10 @@ function extras(d){
  for(const k of ['fans','reputation','sessions'])d[k]=n(d[k])
  // Identidad del club: opcional. Lo que no cierra se descarta por partes y ese lugar vuelve a verse como siempre.
  if('identidad' in d){const q=Identidad.limpia(d.identidad);if(q)d.identidad=q;else delete d.identidad}
+ if('barrio' in d&&typeof Barrios!=='undefined'){const q=Barrios.limpia(d.barrio);if(q)d.barrio=q;else delete d.barrio}
+ // Modelo de estadio elegido: opcional. Un nombre desconocido se descarta y se ve el de siempre.
+ // Al abrir el juego el club se lee antes de que exista el catálogo: ahí se conserva tal cual.
+ if('estadio' in d){const q=typeof Estadios==='undefined'?okStr(d.estadio?.modelo,24)&&{modelo:d.estadio.modelo}:Estadios.limpia(d.estadio);if(q)d.estadio=q;else delete d.estadio}
  if('vitrina' in d){const v=limpiarVitrina(d.vitrina);if(v.length)d.vitrina=v;else delete d.vitrina}
  const seen=Array.isArray(d.seen)?d.seen.map(k=>[k,1]):Object.entries(plain(d.seen)?d.seen:{})
  d.seen=Object.fromEntries(seen.filter(([k,v])=>id(k)&&v).slice(0,200).map(([k,v])=>[k,okNum(v)?v:1]))
@@ -169,10 +173,13 @@ const mem={}
 let blocked=false
 const ajena=k=>PRUEBA&&!k.startsWith(RAIZ)
 const store={
- get(k){if(k in mem)return mem[k];try{return localStorage.getItem(k)}catch{return null}},
- set(k,v,soft=false){if(ajena(k))return false;try{localStorage.setItem(k,v);delete mem[k];return true}catch{if(soft||blocked)mem[k]=v;return false}},
- del(k){if(ajena(k))return;delete mem[k];try{delete localStorage[k]}catch{}},
- keys(start){let l=[];try{l=Object.keys(localStorage)}catch{}return [...new Set([...l,...Object.keys(mem)])].filter(k=>k.startsWith(start)).sort()}
+ get(k){if(CAJA)return CAJA.get(k)??null;if(k in mem)return mem[k];try{return localStorage.getItem(k)}catch{return null}},
+ set(k,v,soft=false){if(CAJA){CAJA.set(k,String(v));return true}if(ajena(k))return false;try{localStorage.setItem(k,v);delete mem[k];return true}catch{
+  // Sin lugar: antes que perder lo de hoy, se suelta la copia de seguridad automática más vieja (partida.js) y se prueba otra vez. La última queda siempre.
+  const L=blocked||k.startsWith(RAIZ+'copia.')?[]:this.keys(RAIZ+'copia.a.');if(L.length>1){this.del(L[0]);return this.set(k,v,soft)}
+  if(soft||blocked)mem[k]=v;return false}},
+ del(k){if(CAJA){CAJA.delete(k);return}if(ajena(k))return;delete mem[k];try{delete localStorage[k]}catch{}},
+ keys(start){if(CAJA)return [...CAJA.keys()].filter(k=>k.startsWith(start)).sort();let l=[];try{l=Object.keys(localStorage)}catch{}return [...new Set([...l,...Object.keys(mem)])].filter(k=>k.startsWith(start)).sort()}
 }
 // Suma de control de 32 bits (FNV-1a) sobre la revisión y el texto del club: detecta un guardado cortado o alterado.
 function checksum(t){let h=0x811c9dc5;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),0x01000193);return (h>>>0).toString(36)}
@@ -230,8 +237,10 @@ let club=readClub()
 
 // Escribe primero el respaldo y después el principal: si se corta en el medio, siempre queda uno entero.
 // Devuelve false si no se guardó, por falta de lugar o porque otra pestaña tenía algo más nuevo.
+const UID_MUESTRA='cmuestra'
 function persist(){
  if(!club)return false
+ if(!CAJA&&club.uid===UID_MUESTRA)return false // el club de muestra nunca llega al teléfono
  mend(club)
  const K=keyOf(slot)
  if(refreshClub('Tu club cambió en otra pestaña. Quedó lo más nuevo: repetí el último cambio si hace falta.'))return false
@@ -250,7 +259,7 @@ function persist(){
 }
 // Pide al navegador que no borre los datos por falta de uso o de espacio. Es un pedido: puede negarse.
 let asked=false
-function askToKeep(){if(asked)return;asked=true;try{navigator.storage?.persist?.().catch(()=>{})}catch{}}
+function askToKeep(){if(asked||CAJA)return;asked=true;try{navigator.storage?.persist?.().catch(()=>{})}catch{}}
 // Trae lo que guardó otra pestaña si es más nuevo. Se llama antes de escribir, al volver a la pestaña y con el aviso del navegador.
 function refreshClub(text='Tu club se actualizó con lo que hiciste en otra pestaña.'){
  const K=keyOf(slot);if(Math.max(revOf(store.get(K)),revOf(store.get(K+'.a')))<=rev)return false
@@ -269,11 +278,14 @@ function useSlot(n){
  if(clampSlot(n)!==n||n===slot)return false
  slot=n;store.set(slotKey,String(n),true);rev=0;club=readClub();return true
 }
+// Parado en un lugar libre: ¿hay clubes en otro lugar o guardados? Así nunca quedan fuera de alcance.
+const otrosClubes=()=>!club&&(slots().some(s=>s.club)||replaced().length>0)
 // ¿La historia de old ya está contenida en d? Entonces no hace falta conservarlo aparte.
 const contains=(d,old)=>!!d&&d.uid===old.uid&&(d.played>=old.played+HISTORY_KEPT||(old.played?d.played>old.played&&d.history.includes(old.history.at(-1)):d.played>0||d.coins===old.coins))
 // Reemplazar no destruye: el club anterior pasa a la lista de reemplazados, con su partido en curso si tenía uno.
-function replaceClub(next){
+function replaceClub(next,motivo='Antes de cambiar de club'){
  refreshClub()
+ if(typeof Partida!=='undefined')Partida.respaldar(motivo)
  const old=club
  if(old&&!contains(next,old)){
   const course=store.get(courseKey()),k=archiveKey+Date.now().toString(36)+'-'+old.uid

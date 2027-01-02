@@ -11,7 +11,7 @@ $('#mode').onchange=()=>{
  document.body.classList.toggle('watch',observe);document.body.classList.toggle('lab',!squad);closeSheet();zoomText();$('#mode').blur();reset()
 }
 $('#repeat').onclick=drill
-$('#reset').onclick=()=>{closeSheet();if(lab)drill();else if(game?.quick)begin(true);else reset()}
+$('#reset').onclick=()=>{closeSheet();if(lab)drill();else if(game?.demo)PruebaCam.repetir();else if(game?.quick)begin(true);else reset()}
 function touchMode(){document.body.classList.toggle('touch',true)}
 if(self.matchMedia?.('(pointer:coarse)').matches)touchMode()
 addEventListener('touchstart',touchMode,{once:true,passive:true})
@@ -40,7 +40,7 @@ function frame(now){
  const elapsed=Math.max(.001,(now-last)/1000),dt=Math.min(.25,elapsed),inicio=performance.now()
  if(prefs.quality)calidad.nivel=clamp(prefs.quality-1,0,2)
  lens.fps=mix(lens.fps,1/elapsed,1-Math.exp(-dt*2));acc+=dt;last=now;ritmo.dibujo+=dt
- while(acc>=1/120){tick(1/120);acc-=1/120}
+ while(acc>=1/120){if(PruebaCam.paso())tick(1/120);acc-=1/120}
  // En pantallas de 120 también se dibuja a 60: el doble gastaría batería sin que el juego responda mejor.
  checkpointTick()
  if(!paused&&!menuOpen)Momentos.tick(dt)
@@ -52,3 +52,7 @@ center();tally();start()
 requestAnimationFrame(frame)
 // Enlace directo al laboratorio de futbolistas: termina en #futbolistas.
 if(typeof location!=='undefined'&&location.hash==='#futbolistas'&&typeof LabFut!=='undefined')laboratorioFutbolistas()
+// Enlace directo a las novedades, con un club de muestra que no toca el tuyo: termina en #novedades.
+if(typeof location!=='undefined'&&location.hash==='#novedades'&&typeof Novedades!=='undefined')Novedades.abrir()
+// Enlace directo a la prueba de cámaras: termina en #camaras. Vale al abrir y también si se escribe con el juego abierto en un menú.
+if(typeof location!=='undefined'){const irCamaras=()=>{if(location.hash==='#camaras'&&menuOpen)PruebaCam.abrir(club?home:start)};irCamaras();addEventListener('hashchange',irCamaras)}

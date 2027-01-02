@@ -24,7 +24,7 @@ function pintar(g,o,escala=1,quien=null){
  const L=LAMINAS
  if(quien===null||o.vivo||!L.activas){L.directas++;estilo().draw(g,o);return}
  const v=L.mapa.get(quien),nivel=escala*pixel*(lens.flat?1:lens.z),salto=v?cambioDe(v.o,o):99,sirve=v&&Math.abs(nivel/v.z-1)<(o.pace||o.pose?.02:.008),z=sirve?v.z:nivel
- if(v&&nivel/v.z<1.1&&nivel/v.z>.9&&((L.cuadro+quien)%2?salto<(o.lejos?20:2.2):sirve&&salto<1||salto<4&&L.turno>=POR_CUADRO)){L.usadas++;copiar(g,v);return}
+ if(v&&nivel/v.z<1.1&&nivel/v.z>.9&&((L.cuadro+quien)%2?salto<(o.lejos?20:2.2):sirve&&salto<1||salto<4&&L.turno>=POR_CUADRO&&!o.cerca)){L.usadas++;copiar(g,v);return}
  const w=Math.ceil(132*z/16)*16,h=Math.ceil(182*z/16)*16;let img=v?.img
  if(!img||img.width!==w||img.height!==h){
   if(v)L.bytes-=img.width*img.height*4
@@ -64,25 +64,26 @@ function gestoDe(a,u,l,quieto){
 }
 function drawPlayer(a,dt=1/60){
  if(LAMINAS.reloj!==clock){LAMINAS.reloj=clock;LAMINAS.cuadro++;LAMINAS.turno=0}
- const u=a.ref,s=viewSign(),l=lookFor(a.id),flat=!!lens.flat,scale=lens.actorScale(a.y)*(a.goal&&!flat?1.36:1.45)
+ const u=a.ref,s=viewSign(),l=lookFor(a.id),flat=!!lens.flat,vert=flat&&!!E?.vertical,gira=vert?(x,y)=>E.gira(x,y):(x,y)=>[x,y],scale=lens.actorScale(a.y)*(a.goal&&!flat?1.36:1.45)
  let hx,hy,vel=0,running=false,phase=0,hit=0,wind=0,rumbo=0,lat=0
  const resbala=a.active?slide:u.slide||0,levanta=a.active?rise:u.rise||0
  if(a.goal){
   const d=a.id===100?1:-1,gy=keepers[a.id-100],x=b.x-u.x,y=(b.y-gy)/axis(),m=Math.hypot(x,y)||1;hx=Math.abs(x)<40?d:mix(d,x/m,.6);hy=y/m*.6;if(u.dive){hx=d;hy=0}if(u.smother){hx=x/m;hy=y/m}
   // Pasos de costado: la fase sale de lo que de verdad se movió, y el pie va hacia donde va el cuerpo, no hacia donde mira.
-  const mx=(u.x-l.x)*s,my=(gy-l.y)/axis()*s,paso=l.x===null?0:Math.hypot(mx,my);l.x=u.x;l.y=gy
+  const [mx,my]=gira((u.x-l.x)*s,(gy-l.y)/axis()*s),paso=l.x===null?0:Math.hypot(mx,my);l.x=u.x;l.y=gy
   l.vk=mix(l.vk||0,dt>0&&paso<40?paso/dt:0,1-Math.exp(-dt*18));running=!u.dive&&!u.smother&&l.vk>12
   if(paso>.01&&paso<40){if(l.dk===undefined||l.vk<20)l.dk=Math.atan2(my,mx);else l.dk=turnTo(l.dk,Math.atan2(my,mx),1-Math.exp(-dt*20));l.fase+=2*Math.PI*paso/(27*bodyScale())}
   phase=l.fase;vel=running?245:0;lat=1
  }
  else if(a.active){hx=p.d;hy=p.dy;vel=step&&!slide?p.v||0:0;running=vel>0;phase=p.phase||0;hit=Math.max(0,kick>0&&!b.held?TIMES.kick-clock+(squad?units[selected].shot:-9):0);wind=charge>=0?.35+.65*charge:0}
  else{hx=u.hx??u.d;hy=u.hy??0;running=!!u.running&&!resbala;vel=running?u.vel||0:0;phase=u.phase||0;hit=Math.max(0,TIMES.kick-clock+(u.shot??-9));if(resbala&&(u.sx||u.sy)){hx=u.sx;hy=u.sy}}
+ if(a.actua){({hx,hy,vel,running,phase,hit,wind}=a.actua);lat=0} // el que patea una pelota quieta, en las cámaras desde atrás: lo acomoda PelotaV
  if(hit>TIMES.kick)hit=0
  if(hit>(l.pega||0))l.pase=!strike;l.pega=hit // con qué se pegó: el toque corto no tiene la misma pierna que el remate
  // Tras el gol el motor congela a todos con la marca de correr puesta: si no avanza, no corre en el lugar.
  if(!a.goal){l.fijo=l.x===u.x&&l.y===u.y?l.fijo+dt:0;l.x=u.x;l.y=u.y;if(wait>0&&l.fijo>.05)running=false,vel=0}
  // Al volar, el cuerpo se tira en diagonal hacia adelante: de costado a la cámara se entiende; derecho hacia el fondo, no.
- const vuela=a.goal&&u.dive,ladoV=a.goal?u.side*(a.id===100?1:-1):1,target=Math.atan2(hy*s,hx*s)-(vuela?ladoV*.62:0);if(l.a===null||dt>.5)l.a=target
+ const vuela=a.goal&&u.dive,ladoV=a.goal?u.side*(a.id===100?1:-1):1,[gx,gy]=gira(hx*s,hy*s),target=Math.atan2(gy,gx)-(vuela&&!vert?ladoV*.62:0);if(l.a===null||dt>.5)l.a=target
  const antes=l.a;l.a=turnTo(l.a,target,1-Math.exp(-dt*(vuela?34:15)));l.v=viewOf(l.a,l.v)
  const vira=dt>0&&running&&!a.goal?clamp(Math.atan2(Math.sin(l.a-antes),Math.cos(l.a-antes))/dt/8,-1,1)*clamp(vel/500,0,1):0
  l.giro=mix(l.giro,vira,1-Math.exp(-dt*14));if(Math.abs(l.giro)<.06&&!vira)l.giro=0
@@ -100,13 +101,16 @@ function drawPlayer(a,dt=1/60){
  const who=a.goal?person(a.red,-1):squad?person(a.red,a.id):null
  const kit=a.goal?keeperKit:a.red?foe.kit:homeKit(),id=who?.look??((a.red?11:0)+i),number=who?.number??i+1
  // Suelo tal como lo ve la cámara: inclinación y fuga hacia el centro. El pie apoyado se dibuja con esto y no patina.
- const piso=flat?E.sin*E.fila(a.y):lens.tilt*axis(),fuga=flat?(a.x-E.w/2)*E.cos/E.f:0
+ const kr=vert?E.real(a.y):flat?E.fila(a.y):1,piso=flat?E.sin*kr:lens.tilt*axis(),fuga=flat?(a.x-E.w/2)*E.cos/E.f:0
  // Largo real de la zancada en unidades del dibujo, según el tamaño con que se ve en esta cámara.
- const unidad=flat?scale/(E.k0*E.fila(a.y)):scale,ciclo=(lat?27:cycleFor(l.vel||245))*bodyScale()/unidad
+ const unidad=flat?scale/(E.k0*kr):scale,ciclo=(lat?27:cycleFor(l.vel||245))*bodyScale()/unidad
  if(lat&&l.dk!==undefined)rumbo=l.dk-l.a
  const pattern=a.goal?3:a.red?foe.pattern:game?.pattern||0,crest=a.red?foe.crest:game?.crest||0,cap=!a.red&&!a.goal&&!!who&&who.number===game?.captain
- const ready=a.goal&&!kg.dive&&started&&!l.pk,throwing=restart?.type==='Lateral'&&restart.id===a.id&&restart.phase!=='afuera'
- const o={id,number,kit,ang:l.a,view:l.v,phase,pace:l.pace,run:l.run,hit,wind,low:l.low,getup:up?ease(1-l.sube):0,cap,keeper:!!a.goal,pattern,crest,ready,throwing,bola:l.bola=mix(l.bola||0,a.active&&b.held&&running?1:0,Math.min(1,dt*9)),pase:l.pase?1:0,
+ const ready=a.goal&&!a.actua&&!kg.dive&&started&&!l.pk,throwing=restart?.type==='Lateral'&&restart.id===a.id&&restart.phase!=='afuera'
+ // Corriendo derecho hacia el fondo el cuerpo queda justo entre sus dos lados y cualquier temblor lo daba vuelta como un espejo: se queda del lado en que estaba hasta girar 9 grados de verdad, y no cambia dos veces en un quinto de segundo.
+ if(vert){const q=Math.cos(l.a);l.manoT=(l.manoT??9)+dt;if(!l.mano||Math.abs(q)>.156&&l.mano*q<0&&l.manoT>.22){l.mano=q<0?-1:1;l.manoT=0}}
+ const ang=vert&&Math.cos(l.a)*l.mano<.02?Math.atan2(Math.sign(Math.sin(l.a))*.9998,.02*l.mano):l.a
+ const o={id,number,kit,ang,view:l.v,phase,pace:l.pace,run:l.run,hit,wind,low:l.low,getup:up?ease(1-l.sube):0,cap,keeper:!!a.goal,pattern,crest,ready,throwing,bola:l.bola=mix(l.bola||0,a.active&&b.held&&running?1:0,Math.min(1,dt*9)),pase:l.pase?1:0,
   botin:!a.red&&!a.goal&&squad?PUESTO.boots:null,dive:kg?.dive?kg.extend:0,diveSide:ladoV,high:!!kg?.high&&kg.t<DIVE.air,piso,fuga,ciclo,rumbo,lat,giro:l.giro,pose:l.pose,pk:l.pk,pt:l.pose==='caida'||l.pose==='levanta'?av:l.pt}
  // Para los estilos que lo dibujan: lleva la pelota al pie, y si lo que está haciendo es un pase y no un remate.
  const lleva=a.goal||wait>0||!running?0:a.active?+!!b.held:+(owner===id&&!!enemy===!!a.red);l.cd=mix(l.cd||0,lleva,1-Math.exp(-dt*10));o.conduce=l.cd<.03?0:l.cd
@@ -115,6 +119,8 @@ function drawPlayer(a,dt=1/60){
  o.vivo=!!(a.active&&(running||l.pace)||hit||wind||l.low||o.dive||throwing||u.smother||ENTERAS.includes(l.pose))
  // Los que están lejos de la jugada renuevan la lámina cuadro por medio, pase lo que pase con la zancada.
  o.lejos=flat&&!restart&&match?.phase!=='penales'&&!u.fest&&Math.hypot((a.wx??a.x)-b.x,((a.wy??a.y)-b.y)/axis())>1.65*bodyH()
+ // Cerca de la jugada, el que pica avanza varios puntos por cuadro: con la lámina del cuadro anterior el pie apoyado temblaba. Ese se dibuja entero; los demás esperan un cuadro, nunca dos.
+ if(flat&&running&&!o.lejos&&typeof FIG!=='undefined'&&estilo()===FIG.cancha){o.cerca=true;if(vel/flow()/60*E.k0*kr*cssScale>4)o.vivo=true}
  o.late=['avion','punos','abrazo','pide'].includes(l.pose)?16:0 // posturas que se mueven solas
  o.quien=who?{pid:who.pid,name:who.name,look:who.look,age:who.age,position:who.position,number:who.number}:null
  if(a.red){o.emblema=foe.emb}else if(game){o.ropa=a.goal?game.ropaArquero:game.ropa;o.escudo=game.escudoFig;o.marca=game.marcaFig}

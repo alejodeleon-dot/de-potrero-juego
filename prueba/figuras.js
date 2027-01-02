@@ -7,15 +7,16 @@ const L={0:'1 0 3 0 4 1 4 5 3 6 1 6 0 5 0 1 1 0',1:'.6 1 2 0 2 6|.8 6 3.2 6',2:'
  A:'0 6 0 1.5 1.3 0 2.7 0 4 1.5 4 6|0 3.8 4 3.8',B:'0 0 0 6 3 6 4 5 4 3.8 3 2.9 0 2.9|0 0 2.8 0 3.7 .9 3.7 2 3 2.9',C:'4 1 3 0 1 0 0 1 0 5 1 6 3 6 4 5',D:'0 0 0 6 2.8 6 4 4.8 4 1.2 2.8 0 0 0',E:'4 0 0 0 0 6 4 6|0 2.9 3.2 2.9',F:'4 0 0 0 0 6|0 2.9 3.2 2.9',G:'4 1 3 0 1 0 0 1 0 5 1 6 3 6 4 5 4 3.2 2.2 3.2',H:'0 0 0 6|4 0 4 6|0 3 4 3',I:'2 0 2 6',J:'3.4 0 3.4 5 2.4 6 1 6 0 5',K:'0 0 0 6|4 0 0 3.4|1.4 2.4 4 6',L:'0 0 0 6 3.8 6',M:'0 6 0 0 2 2.8 4 0 4 6',N:'0 6 0 0 4 6 4 0',O:'1 0 3 0 4 1 4 5 3 6 1 6 0 5 0 1 1 0',P:'0 6 0 0 3 0 4 1 4 2.4 3 3.3 0 3.3',Q:'1 0 3 0 4 1 4 5 3 6 1 6 0 5 0 1 1 0|2.5 4.4 4.2 6.4',R:'0 6 0 0 3 0 4 1 4 2.2 3 3.1 0 3.1|2 3.1 4 6',S:'4 1 3 0 1 0 0 1 0 2 1 2.9 3 3 4 3.9 4 5 3 6 1 6 0 5',T:'0 0 4 0|2 0 2 6',U:'0 0 0 5 1 6 3 6 4 5 4 0',V:'0 0 2 6 4 0',W:'0 0 1 6 2 2.6 3 6 4 0',X:'0 0 4 6|4 0 0 6',Y:'0 0 2 2.9 4 0|2 2.9 2 6',Z:'0 0 4 0 0 6 4 6'}
 const sinTilde=s=>String(s).toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Z0-9 ]/g,'')
 // Escribe sobre la tela: centro (a, t), alto, ancho de letra y grosor. uv dobla cada palo con el cuerpo.
-function texto(H,uv,s,a,t,alto,an,w,f,borde,sep=.42){s=sinTilde(s);if(!s)return;const n=s.length,paso=an*(1+sep),x0=a-(n*paso-an*sep)/2;let d=''
- for(let i=0;i<n;i++)for(const p of (L[s[i]]||'').split('|')){const q=p.trim().split(' ').map(Number);if(q.length<4)continue;const cer=q[0]===q.at(-2)&&q[1]===q.at(-1);for(let j=0;j<q.length-(cer?2:0);j+=2){const X=i*paso+q[j]/4*an,e=H.en([uv(x0+(H.espejo?n*paso-an*sep-X:X),t-alto/2+q[j+1]/6*alto)])[0];d+=(j?'L':'M')+e[0].toFixed(1)+' '+e[1].toFixed(1)}if(cer)d+='Z'}
+function texto(H,uv,s,a,t,alto,an,w,f,borde,sep=.42){s=sinTilde(s);if(!s)return;const n=s.length,paso=an*(1+sep),x0=a-(n*paso-an*sep)/2,D=F.directo?new Path2D():null;let d=''
+ for(let i=0;i<n;i++)for(const p of (L[s[i]]||'').split('|')){const q=p.trim().split(' ').map(Number);if(q.length<4)continue;const cer=q[0]===q.at(-2)&&q[1]===q.at(-1);for(let j=0;j<q.length-(cer?2:0);j+=2){const X=i*paso+q[j]/4*an,e=H.en([uv(x0+(H.espejo?n*paso-an*sep-X:X),t-alto/2+q[j+1]/6*alto)])[0];if(D)j?D.lineTo(e[0],e[1]):D.moveTo(e[0],e[1]);else d+=(j?'L':'M')+e[0].toFixed(1)+' '+e[1].toFixed(1)}if(cer)D?D.closePath():d+='Z'}
+ if(D)d=D
  if(borde)H.ops.push({d,s:borde,w:w*1.9,pl:1});H.ops.push({d,s:f,w,pl:1})}
 // ---- Dibujos de camiseta. Siguen el cuerpo: a en grados alrededor del torso, t en alto.
 const banda=(uv,a0,a1,t0=-14,t1=212)=>{const p=[],q=[];for(let i=0;i<=8;i++){const t=mez(t0,t1,i/8);p.push(uv(a0,t));q.unshift(uv(a1,t))}return [...p,...q]}
 const aro=(uv,t0,t1,c,x0,x1)=>{const p=[],q=[];for(let i=0;i<=10;i++){const a=mez(x0,x1,i/10);p.push(uv(a,t0));q.unshift(uv(a,t1))}return {p:[...p,...q],f:c}}
 F.PATRONES={lisa:{n:'Lisa'},bastones:{n:'Bastones'},franjas:{n:'Franjas'},banda:{n:'Banda diagonal'},mitades:{n:'Mitades'},mangas:{n:'Mangas contrastadas'},geometrico:{n:'Geométrico'},pecho:{n:'Franja al pecho'}}
 function patron(tipo,c,uv,ve,giro,esp){const x0=-90-giro+.1,x1=90-giro-.1,o=[]
- if(tipo==='bastones')for(let a=-190;a<200;a+=46){const p=Math.max(x0,a),q=Math.min(x1,a+23);if(q>p)o.push({p:banda(uv,p,q),f:c,k:.34})}
+ if(tipo==='bastones')for(let a=-282;a<200;a+=46){const p=Math.max(x0,a),q=Math.min(x1,a+23);if(q>p)o.push({p:banda(uv,p,q),f:c,k:.34})}
  if(tipo==='franjas')for(let t=22;t<210;t+=50)o.push(aro(uv,t,t+25,c,x0,x1))
  if(tipo==='pecho')o.push(aro(uv,66,98,c,x0,x1))
  if(tipo==='banda'){const e=(Math.abs(giro)>90)!==!!esp?-1:1,g=Math.abs(giro)>90?-180:0,P=[],Q=[];for(let i=0;i<=8;i++){const a=mez(-86,86,i/8);P.push(uv(g+a*e,18+(a+86)*.92));Q.unshift(uv(g+a*e,54+(a+86)*.92))}o.push({p:[...P,...Q],f:c})}
@@ -126,6 +127,6 @@ const ilustrado=F.dibujar;F.gen=()=>typeof gente==='undefined'||gente()!=='ilust
 F.dibujar=(ap,o={})=>(o.gen||F.gen())==='nuevo'&&F.Dos?F.Dos.dibujar(ap,o):ilustrado(ap,{...o,vista:{frente:'tres',atras:'espalda'}[o.vista]||o.vista})
 // Partido: mismo dibujo, con el esqueleto que armó la coreografía y los trazos directos.
 const suelta=(ap,o)=>{F.directo=1;try{return F.dibujar(ap,o).ops}finally{F.directo=0}}
-F.soloCabeza=(ap,v,gesto,gen)=>suelta({...ap,alto:1,cabeza:1},{vista:v,gesto,gen,soloCabeza:1,chico:1,parpado:1})
+F.soloCabeza=(ap,v,gesto,gen,grande)=>suelta({...ap,alto:1,cabeza:1},{vista:v,gesto,gen,soloCabeza:1,grande,chico:1,parpado:1})
 F.enCancha=(ap,o)=>suelta({...ap,alto:1},{...o,chico:1,parpado:1,tinta:o.gen==='nuevo'?7.4:7,vista:{frente:'tres',tres:'tres',perfil:'perfil',atras:'espalda',espalda:'espalda'}[o.fija]||(o.giro<72?'tres':o.giro<118?'perfil':'espalda')})
 })(FIG)

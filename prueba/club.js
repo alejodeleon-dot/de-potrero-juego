@@ -12,6 +12,7 @@ function settle(m){
  club=Arranque.anotarClasico(Oficina.liquidar(club,m),n);persist()
 }
 function finishGame(){
+ if(game?.demo&&!ended)return PruebaCam.termino()
  if(!game||ended)return
  ended=true;clear('final');Arranque.termina();game.match=match
  if(game.quick){
@@ -28,7 +29,7 @@ const safe=s=>String(s).replace(/[&<>"']/g,'').slice(0,20)
 const stat=(k,v)=>'<div class="stat"><span>'+k+'</span><b>'+v+'</b></div>'
 function badge(id,kit){
  // El marcador del partido pide el escudo con los colores de la camiseta puesta: si el club tiene escudo propio, va ese.
- if(club&&game?.escudoFig&&kit===game.kit)return Identidad.escudoSvg(club)
+ if(club&&game&&kit===game.kit&&(game.escudoFig||mapaClasico()&&typeof Escudos!=='undefined'))return Identidad.escudoSvg(club)
  return '<svg class="shield" viewBox="0 0 72 80" role="img" aria-label="'+['Rayo','Estrella','V'][id]+'"><path d="M4 7L36 1 68 7V39Q66 64 36 77Q6 64 4 39Z" fill="'+kit[0]+'" stroke="#ffd266" stroke-width="4"/><path fill="'+kit[1]+'" d="'+['M34 14H52L39 32H53L25 61L32 41H19Z','M36 12L43 28L60 30L47 42L51 59L36 50L21 59L25 42L12 30L29 28Z','M12 21L36 38L60 21V35L36 54L12 35Z'][id]+'"/></svg>'
 }
 function paint(target,u,kit,pattern,cap=false,crest=0,ang=.95,emblema){
@@ -48,16 +49,19 @@ function page(body,back='home',land=false){
 }
 // Portada: un solo botón fuerte. Lo demás, abajo y chico.
 function start(){
+ if(typeof Novedades!=='undefined'&&Novedades.vuelve())return // en el club de muestra, la portada es la lista de novedades
  if(mapaClasico())return PaginasCla.portada()
  // Un oficial sin terminar es lo primero: se retoma de un toque y el barrio queda al lado.
  const i=resumeInfo(),menor=(a,t)=>btn(a,t,'menor'),oficial=i&&!i.quick&&club
  page('<small>Fútbol de barrio  /  '+VERSION+(PRUEBA?' prueba':'')+'</small><h1>DE<i>POTRERO</i></h1>'+(oficial?btn('seguir','Seguir el partido<br><em>'+safeName(i.home)+' '+i.goals+' – '+i.away+' '+i.foe+'</em>','go landingBtn')+menor('home','Mi barrio'):club?btn('home','Seguir con '+safe(club.name),'go landingBtn'):btn('new','Jugar','go landingBtn'))
   +(i&&(i.quick||!club)?btn('seguir','Seguir el rápido · '+safeName(i.home)+' '+i.goals+' – '+i.away+' '+i.foe,'menor'):'')
-  +'<div class="row menores">'+menor('quick','Partido rápido')+(club?menor('new','Otro club'):menor('import','Traer mi club'))+menor('config','Configuración')+'</div>','',true)
+  +(otrosClubes()?menor('clubes','Mis clubes'):'')+'<div class="row menores">'+menor('quick','Partido rápido')+(club?menor('new','Otro club'):menor('import','Traer mi club'))+menor('config','Configuración')+'</div>','',true)
 }
 // Fundar o cambiar la identidad: todo en una pantalla, y cada toque se ve en el jugador al instante.
 const DISENOS=['Bastones','Banda','Franja','Lisa']
 const remera=(kit,k)=>'<svg viewBox="0 0 60 54" aria-hidden="true"><defs><clipPath id="rem'+k+'"><path d="M20 4Q30 12 40 4L57 13L51 27L45 24V51H15V24L9 27L3 13Z"/></clipPath></defs><g clip-path="url(#rem'+k+')"><path fill="'+kit[0]+'" d="M0 0H60V54H0Z"/><path fill="'+kit[1]+'" d="'+['M9 0H17V54H9ZM26 0H34V54H26ZM43 0H51V54H43Z','M12 0H27L52 54H37Z','M0 22H60V35H0Z','M0 0Z'][k]+'"/></g><path d="M20 4Q30 12 40 4L57 13L51 27L45 24V51H15V24L9 27L3 13Z" fill="none" stroke="#061c2b" stroke-width="3" stroke-linejoin="round"/></svg>'
+// El escudo nuevo lleva el nombre: mientras se escribe, cambia solo el grande.
+function rotula(todos){if(!fundaCla())return;draft.name=safe($('#name').value.trim())||'Barrio Norte';draft.abbr=safe($('#abbr').value.trim().toUpperCase()).trim()||'BNR';escudoNuevo();$('#escudo').innerHTML=Identidad.escudoSvg(draft,{i:edit});if(todos)EscudosClubes.PARA_FUNDAR.forEach((id,i)=>{$('#gustos [data-do=badge'+i+']').innerHTML=Escudos.svg(EscudosClubes.propio(id,draft,palettes[draft.colors[0]]),{titulo:'',alto:58,version:'completa'})})}
 function editor(){
  const nuevo=draft.fresh
  if(mapaClasico()&&nuevo)PaginasCla.crear(draft);else page('<div class="taller"><h2>'+(nuevo?'Fundá tu club':'Tu identidad')+'</h2><div class="escena"><canvas id="preview" width="480" role="img" aria-label="Tu jugador"></canvas><canvas id="espalda" width="300" role="img" aria-label="La camiseta de atrás"></canvas><span id="escudo"></span></div>'
@@ -67,17 +71,22 @@ function editor(){
  vestir()
  if(hub.className==='creando'&&$('.dado')?.setAttribute)$('.dado').setAttribute('aria-label','Otro nombre')
  // La sigla acompaña al nombre hasta que la escribís vos.
- $('#name').oninput=e=>{if(nuevo&&!draft.sigla)$('#abbr').value=Arranque.sigla(e.target.value)}
- $('#abbr').oninput=()=>{draft.sigla=true}
+ $('#name').oninput=e=>{if(nuevo&&!draft.sigla)$('#abbr').value=Arranque.sigla(e.target.value);rotula()}
+ $('#abbr').oninput=()=>{draft.sigla=true;rotula()};if(fundaCla())$('#name').onchange=$('#abbr').onchange=()=>rotula(true)
 }
 // Solo lo que cambia con un toque. El nombre queda como está: así el teclado no se cierra.
+// Fundar en Potrero Clásico trae escudos terminados, que siguen al nombre, la sigla y los colores. La receta se guarda en identidad.escudo, como la del editor.
+const fundaCla=()=>draft.fresh&&mapaClasico()&&typeof EscudosClubes!=='undefined'
+function escudoNuevo(){if(!fundaCla()){if(draft.listo){delete draft.listo;delete draft.identidad}return false}draft.listo||=EscudosClubes.PARA_FUNDAR[0];draft.identidad={escudo:EscudosClubes.propio(draft.listo,draft,palettes[draft.colors[0]])};return true}
 function vestir(){
+ const nuevo=escudoNuevo()
  const suyo=Identidad.propia(draft),kit=Identidad.kit(draft,edit),pat=Identidad.patron(draft,edit),u=draft.team[6],op=(a,t,on,cl,et)=>'<button type="button" data-do="'+a+'" class="'+cl+(on?' chosen':'')+'" aria-pressed="'+on+'" aria-label="'+et+'">'+t+'</button>'
  $('#gustos').innerHTML=(draft.fresh?'':'<div class="cual">'+op('first','Titular',!edit,'','Titular')+op('second','Alternativa',!!edit,'','Alternativa')+'</div>')
   +'<div class="colores" role="group" aria-label="Colores">'+palettes.map(([a,b],i)=>op('color'+i,'<i style="background:linear-gradient(115deg,'+a+' 50%,'+b+' 50%)"></i>',(suyo?palettes[i].join()===kit.join():draft.colors[edit]===i),'','Colores '+(i+1))).join('')+'</div>'
   +'<div class="telas" role="group" aria-label="Diseño">'+DISENOS.map((t,i)=>op('tela'+i,remera(kit,i),pat===i,'',t)).join('')+'</div>'
-  +'<div class="escudos" role="group" aria-label="Escudo">'+[0,1,2].map(i=>op('badge'+i,badge(i,kit),(suyo?Identidad.deSiempre(draft):draft.crest)===i,'','Escudo '+(i+1))).join('')+'</div>'
+  +'<div class="escudos" role="group" aria-label="Escudo">'+(nuevo?EscudosClubes.PARA_FUNDAR.map((id,i)=>op('badge'+i,Escudos.svg(EscudosClubes.propio(id,draft,kit),{titulo:'',alto:58,version:'completa'}),draft.listo===id,'',EscudosClubes.TERMINADOS.find(t=>t[0]===id)[1])):[0,1,2].map(i=>op('badge'+i,badge(i,kit),(suyo?Identidad.deSiempre(draft):draft.crest)===i,'','Escudo '+(i+1)))).join('')+'</div>'
  $('#escudo').innerHTML=Identidad.escudoSvg(draft,{i:edit})
+ if(nuevo&&FIG.activo()){for(const [id,vista] of [['#preview','tres'],['#espalda','espalda']]){const c=$(id);c.height=Math.round(c.width/112*123);FIG.cuadra(c.getContext('2d'),c.width,c.height,Identidad.viste(u,{...Identidad.puesto(draft,edit),capitan:true}),{vista})}return}
  paint($('#preview'),u,kit,pat,true,draft.crest);paint($('#espalda'),u,kit,pat,true,draft.crest,-Math.PI/2)
 }
 function tocarTaller(a,i){
@@ -85,7 +94,9 @@ function tocarTaller(a,i){
   // Lo que escribiste no se pierde: queda en la vuelta, con su sigla, al segundo toque.
   const n=safe($('#name').value.trim()),volvio=!!n&&n===draft.mio?.n;if(Arranque.propio(n))draft.mio={n,s:draft.sigla?$('#abbr').value:''}
   draft.name=Arranque.otroNombre(n,draft.mio?.n,volvio);$('#name').value=draft.name;draft.sigla=draft.name===draft.mio?.n&&!!draft.mio.s
-  $('#abbr').value=draft.abbr=draft.sigla?draft.mio.s:Arranque.sigla(draft.name);return}
+  $('#abbr').value=draft.abbr=draft.sigla?draft.mio.s:Arranque.sigla(draft.name);if(fundaCla())vestir();return}
+ if(fundaCla()&&a.startsWith('badge')){draft.listo=EscudosClubes.PARA_FUNDAR[i];return vestir()}
+ if(draft.listo)delete draft.identidad
  if(a.startsWith('color')){
   draft.colors[edit]=i;Identidad.desdeOriginal(draft,edit,'color',i)
   // Al fundar se elige una sola camiseta: la alternativa se acomoda para que no sea la misma.
@@ -95,7 +106,7 @@ function tocarTaller(a,i){
  vestir()
 }
 function commit(){
- delete draft.sigla;delete draft.mio
+ escudoNuevo();delete draft.listo;delete draft.sigla;delete draft.mio
  if(draft.fresh||!club){delete draft.fresh;replaceClub(draft);return primerPartido()}
  // Personalizar cambia solo la identidad: así no pisa monedas ganadas en otra pestaña.
  for(const k of ['name','abbr','colors','patterns','crest'])club[k]=draft[k];if(Identidad.propia(draft))club.identidad=draft.identidad;persist();teamPage(false)
@@ -154,19 +165,32 @@ function laboratorioFutbolistas(){
  const c=club,de={ARQ:'Arquero',DEF:'Defensor',MED:'Mediocampista',DEL:'Delantero'}
  LabFut.open({jugadores:c?c.team.map(u=>({id:'c:'+u.pid,n:u.name,s:de[u.position]||'',ap:Identidad.viste(u,{...Identidad.puesto(c,0),capitan:u.number===c.captain})})):[]})
 }
-const ACCIONES={play(){jugar()},matches(){pre()},cups(){copas()},training(){oficina('entrenamiento')},squad(){oficina('plantel')},admin(){administrar('identidad')},market(){oficina('fichajes')},shop(){oficina('tienda')},museum(){oficina('logros')},futbolistas(){laboratorioFutbolistas()},fallo(){home();Oficina.aviso('No se pudo abrir la ciudad. Seguís con el estilo Original.')},settings(){settingsFrom='home';settings()},
+let retado=null // club vecino al que se desafió desde su ciudad: vale hasta volver a casa
+const ACCIONES={camaras(){PruebaCam.abrir(home)},play(){jugar()},matches(){pre()},cups(){copas()},training(){oficina('entrenamiento')},squad(){oficina('plantel')},admin(){administrar('identidad')},market(){oficina('fichajes')},shop(){oficina('tienda')},museum(){oficina('logros')},futbolistas(){laboratorioFutbolistas()},fallo(){home();Oficina.aviso('No se pudo abrir la ciudad. Seguís con el estilo Original.')},settings(){settingsFrom='home';settings()},
+ novedades(){Novedades.abrir()},
  // El laboratorio visual solo toca estas preferencias de dibujo: nunca el club.
  gusto(k,v){if(['claCam','claRen','claBot','claLet'].includes(k)){setPref(k,v);return estadoInicio()}},
  sponsor(i){if(mapaClasico()&&typeof Marcas!=='undefined'){administrar('patrocinadores');Marcas.mostrar(i)}else oficina('patrocinadores',{valla:i})},
+ // Clubes vecinos (vecinos.js): el mapa, la visita y el amistoso contra el que se eligió. El barrio (barrios.js) solo guarda cómo se ve.
+ vecinos(){cerrarInicio();Vecinos.abrir(club,{estado:estadoInicio,volver:home,settings:ACCIONES.settings,gusto:ACCIONES.gusto,fallo:ACCIONES.fallo,desafiar(id){retado=id;cerrarInicio();pre()}})},
+ barrio(b){if(b)club.barrio=b;else delete club.barrio;persist();Oficina.aviso('Listo: tu barrio quedó guardado');return estadoInicio()},
+ // Modelo de estadio: solo estético. Pide obras hechas y no toca monedas.
+ estadio(id){const c=Estadios.elegir(club,id);if(c)guardarClub(c);return estadoInicio()},
  upgrade(id){const r=ECON.buy(club,id);if(r.ok){guardarClub(r.club);const l=ECON.claim(club);if(l.ok){guardarClub(l.club);Oficina.aviso('Logro: '+(typeof TextosCla==='undefined'?l.got[0].name:TextosCla.nombre(l.got[0].name))+' · +'+l.got.reduce((n,g)=>n+g.chips,0)+(mapaClasico()?' billetes':' fichas'))}}else Oficina.aviso(r.why);return estadoInicio()}}
 function home(){
  if(!club)return start()
+ retado=null
+ if(typeof Novedades!=='undefined'&&Novedades.vuelve(true))return
  if(typeof PaginasCla!=='undefined')PaginasCla.vestir()
  const d=Oficina.alDia(club);if(d.cambio)guardarClub(d.club)
+ if(ofreceEscudo())return PaginasCla.escudo(club)
  menuOpen=true;paused=false;closeSheet();clear('menú');document.body.classList.toggle('lobby',true);hub.className='';hub.innerHTML=''
  abrirMapa()
  const t=takeNotice()||(failed?'No se pudo guardar. El progreso dura solo esta sesión.':'')||(d.rep?'Se reconoce lo que ya jugaste: +'+d.rep+' de reputación.':'')||(d.logros.length?'Logro: '+(typeof TextosCla==='undefined'?d.logros[0].name:TextosCla.nombre(d.logros[0].name))+' · +'+d.logros.reduce((n,g)=>n+g.chips,0)+(mapaClasico()?' billetes':' fichas'):'');if(t)Oficina.aviso(t)
 }
+// Un club que ya jugó y sigue con uno de los tres escudos de antes ve, una sola vez, cómo le quedaría uno terminado. No se cambia nada sin que lo elija.
+const ofreceEscudo=()=>mapaClasico()&&typeof EscudosClubes!=='undefined'&&club.played>0&&!club.identidad?.escudo&&!club.seen?.['escudo-nuevo']
+function contestaEscudo(a){const r=EscudosClubes.propio(EscudosClubes.sugerido(club),club,Identidad.kit(club,0));club.seen={...club.seen,'escudo-nuevo':1};if(a==='usar')club.identidad={...club.identidad,escudo:r};persist();a==='otros'?administrar('escudo'):home()}
 function careerPage(){
  const rows=club.team.map(u=>({u,c:u.career})).sort((a,z)=>z.c.goals-a.c.goals||z.c.ast-a.c.ast||a.u.number-z.u.number)
  if(mapaClasico())return PaginasCla.carrera(rows)
@@ -180,7 +204,7 @@ const elegido=k=>OPCIONES[k].lista().find(x=>x[0]===valor(k))?.[1]||''
 const resumenPrevia=()=>[[5,7,9,11][opts[0]]+' contra '+[5,7,9,11][opts[0]],elegido('nivel'),elegido('duracion'),opts[4]?elegido('tipo'):'',opts[3]?'campo '+elegido('campo').toLowerCase():'',elegido('tempo'),awayKit?'alternativa':''].filter(Boolean).map(x=>x.replace(/ /g,'\u00a0')).join('\u00a0· ')
 function pre(tablero=false){
  if(pendingCourse())return resumePage() // primero se sigue o se cierra el que quedó empezado
- const f=setFoe(rivalDelBarrio().id),kit=Identidad.kit(club,awayKit),u=f.players[f.fig[0]],suya=kitContra(f,kit,Identidad.patron(club,awayKit)),cl=Arranque.esClasico(f)
+ const f=setFoe(retado||rivalDelBarrio().id),kit=Identidad.kit(club,awayKit),u=f.players[f.fig[0]],suya=kitContra(f,kit,Identidad.patron(club,awayKit)),cl=Arranque.esClasico(f)
  if(FIG.activo()||mapaClasico())return preIlustrada(f,kit,suya,cl,tablero)
  page('<div class="copas previa amistoso"><div class="cartel"><p class="cabeza2">'+(cl?'Contra los vecinos de siempre':'Partido de barrio')+' · en tu cancha</p><h2>'+(cl?'El clásico':['Amistoso','Por los puntos','Mano a mano'][opts[4]])+'</h2>'
   +'<div class="contra"><div><span class="mi">'+Identidad.escudoSvg(club,{i:awayKit})+'</span><b>'+safe(club.name)+'</b></div><em>vs</em><div>'+escudoDe(f,suya)+'<b>'+f.name+'</b></div></div>'
@@ -195,7 +219,7 @@ function pre(tablero=false){
 const capitanDe=L=>L.find(u=>u.number===club.captain)||L[0],// i: 0 titular, 1 alternativa. Los dos primeros valores quedan por quienes la llaman como antes: manda la ropa del club.
  yoPrevia=(_kit,_pattern,n,i=0)=>{const L=lineupFor(n),q=Identidad.puesto(club,i);return {nombre:club.name,escudo:Identidad.escudoSvg(club,{i}),kit:q.kit,pattern:q.pattern,puesto:q,crest:club.crest,capitan:capitanDe(club.team),rol:'Tu capitán',cambia:true,gesto:'seguro',botin:Oficina.vestir(club).boots||undefined,v:Previa.propio(L)}}
 const elPrevia=(f,kit,n,nivel)=>({nombre:f.name,escudo:escudoDe(f,kit),kit,pattern:f.pattern,crest:f.crest,emblema:f.emb,capitan:f.players[f.fig[0]],rol:'Su figura',gesto:f.style.press>.6?'enojoLeve':'competitivo',v:Previa.rival(f,n,nivel)})
-const estadioPropio=()=>typeof Ciudad2Arte==='undefined'?'':Ciudad2Arte['35c_v_estadio_'+Clasico.etapa(club.ground)]||''
+const estadioPropio=()=>typeof Estadios!=='undefined'?Estadios.foto(club):typeof Ciudad2Arte==='undefined'?'':Ciudad2Arte['35c_v_estadio_'+Clasico.etapa(club.ground)]||''
 function preIlustrada(f,kit,suya,cl,tablero){
  const n=[5,7,9,11][opts[0]],x={nivel:f.nivel,tired:ECON.friendliesInARow(club)},lugares=ECON.effects(club).seats,gente=ECON.attendance(club,x),etapa=Clasico.etapa(club.ground)
  const d={titulo:cl?'El clásico':['Amistoso','Por los puntos','Mano a mano'][opts[4]],sub:resumenPrevia(),yo:yoPrevia(kit,0,n,awayKit),el:elPrevia(f,suya,n),
@@ -230,7 +254,7 @@ function begin(fast){
  // El partido rápido usa el club si existe, pero no guarda resultado.
  const source=club||eleven()
  const ropa=fast||copa?0:awayKit;setFoe(copa?copa.rival.id:foe.id,Identidad.kit(source,ropa),Identidad.patron(source,ropa));setVenue(copa?copa.venue:!fast&&club&&VENUES.propio?'propio':prefs.venue,club?.ground,!copa&&!!club&&ECON.effects(club).night&&club.played%2===1);if(typeof lleno!=='undefined')lleno=Nivel.gente(copa,fast)
- game={quick:fast,abbr:source.abbr,id:copa?copa.id:Date.now()+'-'+source.played,...(fast?{}:{acts:0}),team:lineupFor(format,source),kit:Identidad.kit(source,ropa),pattern:Identidad.patron(source,ropa),crest:source.crest,...(club?Identidad.paraPartido(source,ropa):{}),captain:source.captain,scorers:[],passes:0,good:0,shots:0}
+ game={quick:fast,...(fast&&PruebaCam.entrando?{demo:true}:{}),abbr:source.abbr,id:copa?copa.id:Date.now()+'-'+source.played,...(fast?{}:{acts:0}),team:lineupFor(format,source),kit:Identidad.kit(source,ropa),pattern:Identidad.patron(source,ropa),crest:source.crest,...(club?Identidad.paraPartido(source,ropa):{}),captain:source.captain,scorers:[],passes:0,good:0,shots:0}
  $('#mode').selectedIndex=({5:10,7:5,9:11,11:0})[format];
  document.body.classList.toggle('watch',false);document.body.classList.toggle('lab',false)
  squad=true;level=0;full=observe=false;lens.ready=false;zoomText();reset();last=performance.now();acc=0
@@ -255,37 +279,33 @@ hub.onclick=e=>{
  const a=el.dataset.do,i=parseInt(a.replace(/\D/g,''))
  if(/^(color|tela|badge)\d|^(first|second|dado)$/.test(a))return tocarTaller(a,i)
  if($('#name')){draft.name=safe($('#name').value.trim())||'Barrio Norte';draft.abbr=safe($('#abbr').value.trim().toUpperCase()).trim()||'BNR'}
- if(savedAction(a,i))return
- const actions={copytext:copyText,download:downloadClub,restore,adopt,stats:careerPage,export:exportClub,import:importClub,lab:()=>{begin(true);document.body.classList.toggle('lab',true);$('#repeat').hidden=false;labIndex=0;drill()},start,home,results,pre,save:()=>{if(draft.fresh&&club)mapaClasico()?PaginasCla.reemplazar(club):page('<h2>Reemplazar club</h2><p>'+safe(club.name)+' pasa a Mis clubes, con todo su progreso. Podés volver cuando quieras.</p>'+btn('confirm','Reemplazar y crear','go'),'start');else commit()},confirm:commit,new:()=>{draft=eleven();draft.fresh=true;edit=0;editor()},edit:()=>{if(mapaClasico())return Admin.abrir('identidad',{volver:settings});draft=JSON.parse(JSON.stringify(club));edit=0;editor()},gym:()=>teamPage(true),team:()=>teamPage(false),cambiar:()=>pre(true),listo:()=>pre(),pistas:()=>{Arranque.repetir();const y=hub.scrollTop;settings();hub.scrollTop=y},config:()=>{settingsFrom='start';settings()},settings:()=>{settingsFrom='home';settings()},begin:()=>begin(false),quick:()=>{rapidoFacil=!Arranque.jugo();begin(true)}}
+ if(savedAction(a,i)||Partida.accion(a,i))return
+ const actions={copytext:copyText,download:downloadClub,restore,adopt,adoptsolo:()=>Partida.confirmar(false),escudousar:()=>contestaEscudo('usar'),escudodejar:()=>contestaEscudo('dejar'),escudootros:()=>contestaEscudo('otros'),stats:careerPage,export:exportClub,import:importClub,lab:()=>{begin(true);document.body.classList.toggle('lab',true);$('#repeat').hidden=false;labIndex=0;drill()},start,home,results,pre,save:()=>{if(draft.fresh&&club)mapaClasico()?PaginasCla.reemplazar(club):page('<h2>Reemplazar club</h2><p>'+safe(club.name)+' pasa a Mis clubes, con todo su progreso. Podés volver cuando quieras.</p>'+btn('confirm','Reemplazar y crear','go'),'start');else commit()},confirm:commit,new:()=>{draft=eleven();draft.fresh=true;edit=0;editor()},edit:()=>{if(mapaClasico())return Admin.abrir('identidad',{volver:settings});draft=JSON.parse(JSON.stringify(club));edit=0;editor()},gym:()=>teamPage(true),team:()=>teamPage(false),cambiar:()=>pre(true),listo:()=>pre(),pistas:()=>{Arranque.repetir();const y=hub.scrollTop;settings();hub.scrollTop=y},config:()=>{settingsFrom='start';settings()},settings:()=>{settingsFrom='home';settings()},begin:()=>begin(false),pruebacam:()=>PruebaCam.abrir(hub.classList.contains('pc-portada')||hub.classList.contains('landing')?start:settings),camara:()=>CamaraMenu.abrir(hub.querySelector('.prv')?{sinPrueba:true}:{vuelve:settings,desde:settings}),quick:()=>{rapidoFacil=!Arranque.jugo();begin(true)}}
  actions[a]?.()
 }
 $('#exit').onclick=leaveMatch
 
 // Los visores privados pueden bloquear descargas y diálogos: siempre se ofrece texto para copiar y pegar.
 function exportClub(){
- if(mapaClasico())PaginasCla.exportar();else page('<h2>Guardar copia</h2><div class="panel"><p>Esta copia contiene tu club completo. Pegala en Restaurar copia para usarla en otro dispositivo o en otro enlace.</p><textarea id="copy" readonly rows="6" aria-label="Copia del club"></textarea><p id="copyInfo"></p></div>'+btn('copytext','Copiar texto','go wide')+btn('download','Descargar archivo','wide'),'home')
- $('#copy').value=encodeClub(club)
+ if(mapaClasico())Partida.exportar();else page('<h2>Guardar copia</h2><div class="panel"><p>Esta copia contiene tu club completo. Pegala en Restaurar copia para usarla en otro dispositivo o en otro enlace.</p><textarea id="copy" readonly rows="6" aria-label="Copia del club"></textarea><p id="copyInfo"></p></div>'+btn('copytext','Copiar texto','go wide')+btn('download','Descargar archivo','wide'),'home')
+ $('#copy').value=Partida.texto()
 }
 async function copyText(){
  const el=$('#copy');el.focus();el.select()
  try{await navigator.clipboard.writeText(el.value);$('#copyInfo').textContent='Copiado. Pegalo en una nota para conservarlo.'}
  catch{el.closest('details')?.setAttribute('open','');el.select();$('#copyInfo').textContent='Mantené presionado el texto y elegí Copiar.'}
 }
-function downloadClub(){
- const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([encodeClub(club)],{type:'application/json'}))
- a.download='DE_POTRERO_club.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
- $('#copyInfo').textContent='Si no se descargó, usá Copiar texto.'
-}
-let candidate=null
+function downloadClub(){$('#copyInfo').textContent=Partida.bajar()}
 function importClub(){
- if(mapaClasico())PaginasCla.importar();else page('<h2>Restaurar copia</h2><div class="panel"><label>Pegá el texto de tu copia<textarea id="copy" rows="6"></textarea></label><label>O elegí el archivo<input type="file" id="file" accept=".json,application/json"></label><p id="copyInfo">Sirven las copias de versiones anteriores.</p></div>'+btn('restore','Revisar copia','go wide'),club?'home':'start')
- $('#file').onchange=async e=>{const f=e.target.files[0];if(f&&f.size<4e6){$('#copy').value=await f.text();if(mapaClasico())$('#copyInfo').textContent='Archivo listo: '+f.name}}
+ if(mapaClasico())Partida.importar();else page('<h2>Restaurar copia</h2><div class="panel"><label>Pegá el texto de tu copia<textarea id="copy" rows="6"></textarea></label><label>O elegí el archivo<input type="file" id="file" accept=".json,application/json"></label><p id="copyInfo">Sirven las copias de versiones anteriores.</p></div>'+btn('restore','Revisar copia','go wide'),club?'home':'start')
+ $('#file').onchange=async e=>{const t=e.target,f=t.files[0];if(!f)return;try{$('#copy').value=await Partida.abrir(f);if(mapaClasico())restore()}catch(x){$('#copyInfo').textContent=x.message}t.value=''} // vacío: se puede elegir el mismo otra vez
 }
 function restore(){
- try{candidate=decodeClub($('#copy').value.trim())}catch{$('#copyInfo').textContent='Ese texto no es una copia válida de De Potrero. Tu club actual sigue igual.';return}
- if(!club)return adopt()
- if(mapaClasico())return PaginasCla.restaurar(club,candidate)
- page('<h2>Reemplazar club</h2><p>Vas a reemplazar '+safe(club.name)+' ('+club.played+' PJ) por '+safe(candidate.name)+' ('+candidate.played+' PJ). El actual queda guardado en Mis clubes.</p>'+btn('adopt','Reemplazar','go wide')+btn('export','Guardar copia del actual','wide'),'home')
+ let d;try{d=Partida.leer($('#copy').value)}catch(x){$('#copyInfo').textContent=x.message;return}
+ Partida.elegida(d);if(mapaClasico())return Partida.mostrar(d)
+ // Lo que no es el club se dice acá: un aviso si algo no entró, y los ajustes solo si se piden, porque pueden cambiar la cámara y hasta el estilo del juego.
+ const candidate=d.club,ojo=Partida.aviso(d),otro=Partida.estilo(d);if(!club&&!ojo&&!otro)return adopt()
+ page((club?'<h2>Reemplazar club</h2><p>Vas a reemplazar '+safe(club.name)+' ('+club.played+' PJ) por '+safe(candidate.name)+' ('+candidate.played+' PJ). El actual queda guardado en Mis clubes.</p>':'<h2>Traer club</h2><p>'+safe(candidate.name)+' ('+candidate.played+' PJ).</p>')+(ojo?'<p><b>'+ojo+'</b></p>':'')
+  +(d.ajustes?'<p>El archivo trae también sonido, controles y cámara'+otro+'.</p>':'')+btn('adoptsolo',club?'Reemplazar':'Traer el club','go wide')+(d.ajustes?btn('adopt',(club?'Reemplazar':'Traer')+' con sus ajustes','wide'):'')+(club?btn('export','Guardar copia del actual','wide'):''),club?'home':'start')
 }
-function adopt(){if(!candidate)return;replaceClub(candidate);candidate=null;home()}
+const adopt=()=>Partida.confirmar()

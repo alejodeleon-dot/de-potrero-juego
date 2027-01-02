@@ -19,8 +19,11 @@ function dibujar(api,misma){
  caras(api,r);p.alMontar?.(api,r);if(H)p.alHoja?.(api,r)
 }
 // Retratos: cualquier <canvas data-cara="pid"> se dibuja con la ropa que corresponde.
-function caras(api,r){const G=api.gente(),c=api.c;for(const cv of r.querySelectorAll('[data-cara]')){const x=G.get(cv.dataset.cara);if(!x)continue;const f=!x.mio&&x.o?.from?api.clubes().find(q=>q.id===x.o.from):null
- api.retrato(cv,x.u,{entero:cv.classList.contains('entero'),cap:x.mio&&x.u.number===c.captain,botin:x.mio&&x.u.position!=='ARQ'&&api.vestir(c).boots||undefined,...(f?{kit:f.kit,pattern:f.pattern,crest:f.crest,emblema:f.emb}:!x.mio?{kit:['#6b9fc4','#ffffff'],pattern:3}:{})})}}
+// Primero los que se ven; los grandes que quedan afuera de la pantalla se dibujan después, de a uno, sin trabar el toque.
+function caras(api,r){const G=api.gente(),c=api.c,luego=[],uno=cv=>{const x=G.get(cv.dataset.cara);if(!x)return;const f=!x.mio&&x.o?.from?api.clubes().find(q=>q.id===x.o.from):null
+ api.retrato(cv,x.u,{entero:cv.classList.contains('entero'),pose:cv.dataset.pose,cap:x.mio&&x.u.number===c.captain,botin:x.mio&&x.u.position!=='ARQ'&&api.vestir(c).boots||undefined,...(f?{kit:f.kit,pattern:f.pattern,crest:f.crest,emblema:f.emb}:!x.mio?{kit:['#6b9fc4','#ffffff'],pattern:3}:{})})}
+ for(const cv of r.querySelectorAll('[data-cara]')){const q=cv.getBoundingClientRect();q.height>150&&(q.left>=innerWidth||q.top>=innerHeight)?luego.push(cv):uno(cv)}
+ const sigue=()=>{const cv=luego.shift();if(!cv?.isConnected)return;uno(cv);if(luego.length)setTimeout(sigue,24)};if(luego.length)setTimeout(sigue,60)}
 // Devuelve true si el toque ya se atendió acá.
 function toque(e,api){const p=P[api.s.p],el=e.target.closest('[data-p],[data-of]');if(!el)return true;if(el.dataset.p===undefined)return false
  const [v,x,y]=el.dataset.p.split(':');if(v!=='nada')p.alTocar?.(v,x,y,el,api);return true}

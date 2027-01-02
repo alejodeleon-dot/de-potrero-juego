@@ -17,7 +17,7 @@ F.aparienciaDe=u=>{
  const r=k=>sal(id,k),p=puestoDe(u),rizo=look%4===0||look%4===3,claro=[.66,.37,.6,.3,.5][look%5]
  const pelo=rizo?elige([['rulos',7],['degradado',4],['rapado',1]],r(1)):elige([['corto',4],['degradado',3],['puntas',3],['largo',2],['cresta',1],['rapado',2],['calvo',edad>28?2:0]],r(1))
  const barba=edad<20?'nada':elige([['nada',5],['sombra',4],['completa',edad>24?3:1],['candado',2],['bigote',1]],r(2))
- a={id,nombre:u.name,puesto:p,cuerpo:elige(PORTE[p],r(3)),alto:Math.round((ALTURA[p]+(r(4)-.5)*.07)*1000)/1000,
+ a={id,look,edad,nombre:u.name,puesto:p,cuerpo:elige(PORTE[p],r(3)),alto:Math.round((ALTURA[p]+(r(4)-.5)*.07)*1000)/1000,
   piel:look%5,cara:igual(F.CARAS,r(5)),nariz:igual(F.NARICES,r(6)),ojos:igual(F.OJOS,r(7)),ceja:igual(F.CEJAS,r(8)),boca:igual(F.BOCAS,r(9)),
   pelo,tinte:edad>34&&r(10)<.4?7:look%6,barba,iris:claro>.55&&r(11)<.3?3+Math.floor(r(12)*2):claro>.45?Math.floor(r(12)*3):1,
   botin:elige([['negro',4],['blanco',3],['naranja',2],['rojo',2],['azul',2],['amarillo',2],['verde',1],['rosa',1]],r(13)),
@@ -36,13 +36,15 @@ const apellido=n=>{const L=String(n||'').split(' ');return L.at(-1)}
 const DEL_ARCO=['#fbac26','#322760']
 // Lo que elige el editor de camisetas (Identidad.ropa) traducido a la tela. Lo que falte queda como estaba.
 F.deRopa=r=>{if(!r)return {};const q={};for(const [a,b] of [['c1','c1'],['c2','c2'],['c3','c3'],['diseno','patron'],['cuello','cuello'],['colorCuello','cuelloColor'],['manga','manga'],['short','pant'],['short2','pant2'],['medias','media'],['medias2','media2'],['dorsal','numero'],['mediaTipo','mediaTipo'],['vivo','vivo']])if(r[a]!==undefined&&r[a]!==null&&r[a]!=='')q[b]=r[a];return q}
+// El rival llega con su emblema viejo: si tiene escudo nuevo, va ese, bordado.
+F.escudoDe=o=>o.escudo||(o.emblema&&typeof EscudosClubes!=='undefined'?EscudosClubes.deEmblema(o.emblema):null)
 F.vestido=(u,o={})=>{const arq=u.position==='ARQ',ap=F.aparienciaDe(u);if(arq)o={...o,kit:DEL_ARCO};const c1=(o.kit||['#6b7a90','#fff6dc'])[0]
- return {...ap,numero:u.number||undefined,capitan:!!o.capitan,...(o.botin?{botin:o.botin}:{}),kit:{...F.kitDe(o.kit||['#6b7a90','#fff6dc'],arq?3:o.pattern??3,o.crest||0,{emblema:o.emblema,larga:arq,nombre:apellido(u.name)}),...F.deRopa(arq?o.ropaArquero:o.ropa),...(o.escudo?{figEscudo:o.escudo}:{}),...(o.marca?{figMarca:o.marca}:{})},...(ap.vincha?{vincha:F.claridad(c1)>.6?'#2b2a33':ap.vincha}:{})}}
+ return {...ap,numero:u.number||undefined,capitan:!!o.capitan,...(o.botin?{botin:o.botin}:{}),kit:{...F.kitDe(o.kit||['#6b7a90','#fff6dc'],arq?3:o.pattern??3,o.crest||0,{emblema:o.emblema,larga:arq,nombre:apellido(u.name)}),...F.deRopa(arq?o.ropaArquero:o.ropa),...(F.escudoDe(o)?{figEscudo:F.escudoDe(o)}:{}),...(o.marca?{figMarca:o.marca}:{})},...(ap.vincha?{vincha:F.claridad(c1)>.6?'#2b2a33':ap.vincha}:{})}}
 // Los ilustrados se usan solo con la dirección Potrero Clásico; con Original todo queda como estaba.
 F.activo=()=>typeof gente!=='undefined'&&gente()!=='original'&&typeof document!=='undefined'&&typeof Path2D!=='undefined'
 // ---- Encuadres: entero deja los pies en el borde de abajo; busto corta a la altura del pecho.
 const ENCUADRE={entero:{alto:742,pie:22},busto:{alto:248,x:8,dy:-35},cara:{alto:194,x:9,dy:-66},chico:{alto:184,x:8,dy:-61,va:.74},torso:{alto:262,y:-420},pies:{alto:150,y:-58,x:14}}
-F.cuadra=(g,w,h,ap,o={})=>{const q=ENCUADRE[o.encuadre]||ENCUADRE.entero,r=F.dibujar(ap,o),esp=o.espejo?-1:1;let k,x,y
+F.cuadra=(g,w,h,ap,o={})=>{if(F.Heroe?.activo(o)&&!F.CICLOS[o.pose]&&!F.SECUENCIAS[o.pose])return F.Heroe.cuadra(g,w,h,ap,o);const q=ENCUADRE[o.encuadre]||ENCUADRE.entero,r=F.dibujar(ap,o),esp=o.espejo?-1:1;let k,x,y
  if(q.pie!==undefined){k=Math.min(h/q.alto,w/(o.ancho||360));x=w/2;y=h-q.pie*k}
  // El busto se centra en la cabeza, así los altos y los bajos quedan parejos.
  else{const c=q.dy===undefined?[0,q.y]:[r.cabeza[0],r.cabeza[1]+q.dy];k=Math.min(h/q.alto,w/(q.alto*(q.va||.96)));x=w/2-(c[0]+(q.x||0))*k*esp;y=h/2-c[1]*k}
@@ -51,7 +53,7 @@ F.cuadra=(g,w,h,ap,o={})=>{const q=ENCUADRE[o.encuadre]||ENCUADRE.entero,r=F.dib
 F.sombra=(g,r,c='#10202a',o=.3)=>{const aire=Math.max(0,-Math.max(r.pies[0][1],r.pies[1][1])-30),f=Math.max(.45,1-aire/320);g.save();g.globalAlpha=o*f;g.fillStyle=c;const a=r.pies[0][0],b=r.pies[1][0],el=(x,y,w,h)=>{g.beginPath();g.ellipse(x,y,w,h,0,0,7);g.fill()};el((a+b)/2+12,2,(Math.abs(a-b)/2+62)*f,15*f);g.globalAlpha=o*.7*f;el(a+14,2,44*f,9*f);el(b+14,2,44*f,9*f);g.restore()}
 // ---- Retratos ya pintados: se copian mientras no cambie nada de lo que muestran. Tope por cantidad de puntos, no por cantidad de caras.
 const HECHOS=new Map();let puntos=0;const TOPE=5.2e6
-F.retrato=(cv,ap,o={})=>{const w=cv.width,h=cv.height;if(!w||!h)return false;const g=cv.getContext('2d'),k=JSON.stringify([ap,o,w,h,o.gen||F.gen()]);let q=HECHOS.get(k);g.clearRect(0,0,w,h)
+F.retrato=(cv,ap,o={})=>{const w=cv.width,h=cv.height;if(!w||!h)return false;const g=cv.getContext('2d'),k=JSON.stringify([ap,o,w,h,o.gen||F.gen(),F.Heroe?.activo(o)?1:0]);let q=HECHOS.get(k);g.clearRect(0,0,w,h)
  if(q){HECHOS.delete(k);HECHOS.set(k,q);g.drawImage(q,0,0);return true}
  F.cuadra(g,w,h,ap,o);q=document.createElement('canvas');q.width=w;q.height=h;q.getContext('2d').drawImage(cv,0,0);HECHOS.set(k,q);puntos+=w*h
  while(puntos>TOPE&&HECHOS.size>1){const v=HECHOS.keys().next().value,z=HECHOS.get(v);puntos-=z.width*z.height;z.width=z.height=0;HECHOS.delete(v)}return false}

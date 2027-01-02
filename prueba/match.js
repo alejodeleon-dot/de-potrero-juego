@@ -77,7 +77,7 @@ function startPeriod(name){
  units.forEach((u,i)=>{u.sta=name==='primer'?u.sta??1:Math.min(1,(u.sta??1)+.45);u.hx=u.red?-1:1;u.hy=0})
  match.wantsRed=P.red;match.hold=P.red?.9:0;if(P.red)esperarSaque()
  lens.ready=false;clear('inicio de período');emit('whistle',{kind:'start'})
- announce(P.name,flip?'Ahora atacás hacia la izquierda ←':'Atacás hacia la derecha →')
+ announce(P.name,CamaraV.activa()?CamaraV.sentido()>0?'Atacás hacia arriba ↑':'Ahora atacás hacia abajo ↓':flip?'Ahora atacás hacia la izquierda ←':'Atacás hacia la derecha →')
 }
 const level2=()=>goals===away
 function endPeriod(){
@@ -147,7 +147,7 @@ function nextPenalty(){
  Object.assign(p,{x:units[selected].x,y:units[selected].y,d:dir,dy:0,phase:0})
  Object.assign(b,{x:spot,y:780,u:0,v:0,held:false});enemy=false;air=0;strike=null;kick=0
  gloves[+!red].x=red?186:2574;keepers=[780,780];lens.ready=false;clear('penal')
- announce(red?'Atajá vos':'Pateás vos',red?'Mantené ↑ o ↓ y tocá un botón para volar':'Apuntá con ↑ ↓ · mantené y soltá Remate')
+ announce(red?'Atajá vos':'Pateás vos',CamaraV.activa()?red?'Mantené ← o → y tocá un botón para volar':'Apuntá con ← → · mantené y soltá Remate':red?'Mantené ↑ o ↓ y tocá un botón para volar':'Apuntá con ↑ ↓ · mantené y soltá Remate')
 }
 function penaltyButton(on){
  const P=match?.pens;if(!P||match.phase!=='penales')return

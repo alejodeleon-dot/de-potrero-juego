@@ -9,6 +9,7 @@
 // · El partido rápido no suma nada, así que se puede retomar o descartar sin consecuencias.
 const COURSE={every:10,free:15,live:15e3} // segundos entre puntos, segundos de arrepentimiento, ms para creer que otra pestaña lo está jugando
 const tabId=newUid(),ROUTINE=['shot','pass','good','rec','save'] // eventos ya sumados en las planillas: no se guardan uno por uno
+let soltado=false // la página se está yendo: lo guardado ya no lo juega nadie
 let kept=null,resuming=false,taken='' // taken: id de un partido que se sigue jugando en otra pestaña
 
 function readCourse(){
@@ -37,16 +38,20 @@ function turnOf(){
 }
 function snapshot(){
  const {match:_,team,...rest}=game,inAir=match.pens?.stage==='vuelo'
- return {id:game.id,uid:game.uid||club?.uid||null,quick:!!game.quick,tab:tabId,at:Date.now(),cuts:game.cuts||0,again:game.again||0,inAir,
+ return {id:game.id,uid:game.uid||club?.uid||null,quick:!!game.quick,tab:tabId,at:Date.now(),...(soltado?{suelto:1}:{}),cuts:game.cuts||0,again:game.again||0,inAir,
   foe:foe.id,abbr:game.abbr,format,skill,pitch,scale:scaleMode,goals,away,seed:decisionSeed,
   // Saca quien tenía la pelota; después de un gol, quien lo recibió.
   red:turnOf(),
   sta:units.map(u=>+(u.sta??1).toFixed(3)),game:{...rest,team:game.quick?team:team.map(u=>u.pid)},
   match:{...match,events:match.events.filter(e=>!ROUTINE.includes(e.type))}}
 }
-const playing=()=>!!(game&&match&&!match.ended&&!menuOpen&&!lab&&!observe&&taken!==game.id)
+const playing=()=>!!(game&&!game.demo&&match&&!match.ended&&!menuOpen&&!lab&&!observe&&taken!==game.id)
+// El club que otra pestaña dejó en este lugar después de que esta lo leyera, o '' si nadie lo tocó.
+const otroDuenio=()=>{try{const t=store.get(keyOf(slot));return revOf(t)>rev?JSON.parse(t).club.uid:''}catch{return ''}}
 function keepMatch(){
  if(!playing())return false
+ // Si en otra pestaña se trajo otro club a este lugar, este partido ya no es de nadie: escribirlo taparía el de ese club.
+ if(!game.quick&&game.uid){const u=otroDuenio();if(u&&u!==game.uid){leaveToOther('Este club se cambió en otra pestaña.');return false}}
  const old=readCourse()
  // Un partido rápido nunca pisa uno oficial sin terminar.
  if(game.quick&&(match.played<=0||old&&!old.quick&&pendingCourse()))return false
@@ -65,9 +70,9 @@ function matchBegan(){
  game.uid=game.quick?null:club?.uid;game.since=Date.now();kept=null;taken=''
  if(!resuming&&!game.quick)keepMatch()
 }
-function leaveToOther(){
+function leaveToOther(texto='Este partido se siguió en otra pestaña. Terminalo ahí.'){
  if(!game)return
- taken=game.id;clear('otra pestaña');closeSheet();game=match=null;flip=false;notice='Este partido se siguió en otra pestaña. Terminalo ahí.';club?home():start()
+ taken=game.id;clear('otra pestaña');closeSheet();game=match=null;flip=false;refreshClub();notice=texto;club?home():start()
 }
 
 // Datos para mostrar, o null si no hay partido por retomar.
@@ -76,7 +81,7 @@ function resumeInfo(){
  const rival=foeById(s.foe),M=s.match
  return {id:s.id,quick:s.quick,kind:M.kind,home:s.abbr,foe:rival.abbr,foeName:rival.name,goals:s.goals,away:s.away,phase:phaseText(M),minute:Math.floor(minuteOf(M)),
   pens:M.pens?[M.pens.home.filter(Boolean).length,M.pens.away.filter(Boolean).length]:null,at:s.at,
-  live:s.tab!==tabId&&Date.now()-s.at<COURSE.live,free:s.quick||freeToLeave(s)}
+  live:!s.suelto&&s.tab!==tabId&&Date.now()-s.at<COURSE.live,free:s.quick||freeToLeave(s)}
 }
 const freeToLeave=s=>s.match.played<COURSE.free&&!s.goals&&!s.away
 function resumeMatch(){
@@ -133,6 +138,7 @@ function forfeit(){
 }
 // Salir desde la pausa: el partido queda guardado. Nada se pierde por un toque.
 function leaveMatch(){
+ if(game?.demo)return PruebaCam.salir() // la prueba de cámaras no es un partido: no hay nada que guardar ni que borrar
  const official=game&&match&&!game.quick&&!match.ended
  if(official){keepMatch();if(!game)return;notice=failed?'':'Tu partido quedó guardado. Seguilo cuando quieras.'}
  else if(game?.quick)dropCourse(game.id)
@@ -169,6 +175,6 @@ function savedAction(a,i){
  return true
 }
 on('club',()=>{if(menuOpen)hub.className==='landing'||hub.classList.contains('pc-portada')||!club?start():home()})
-addEventListener('pagehide',keepMatch)
+addEventListener('pagehide',()=>{soltado=true;keepMatch()});addEventListener('pageshow',()=>{soltado=false})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)keepMatch()})
 addEventListener('storage',e=>{if(e.key===courseKey()&&playing()){const s=readCourse();if(s&&s.id===game.id&&s.tab!==tabId&&s.at>(game.since||0))leaveToOther()}})

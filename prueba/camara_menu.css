@@ -1,0 +1,50 @@
+/* Pantalla de cámara, radar y barra de la prueba. Las piezas son las de interfaz.css: acá solo va el acomodo. */
+.cm{z-index:70;display:flex;flex-direction:column;background:var(--ui-fondo);padding:var(--ui-top) var(--ui-rr) var(--ui-b) var(--ui-l)}
+.cm .ui-cab{border-radius:13px;flex:none}.cm .ui-cab>svg{width:30px;height:30px}
+.cm-cuerpo{flex:1;min-height:0;display:grid;gap:10px;padding:10px 0;grid-template:auto 1fr/minmax(0,1fr) minmax(0,1fr)}
+.cm-mesa{display:contents}.cm-mesa>.ui-seg{grid-area:1/1/2/3}.cm-panel{grid-area:2/2;padding:2px;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;touch-action:pan-y;scrollbar-width:none}.cm-panel::-webkit-scrollbar{display:none}
+.cm-tel{grid-area:2/1;display:flex;flex-direction:column;min-height:0;align-items:center;justify-self:stretch}
+.cm-tel canvas{display:block;min-height:0;width:100%;max-width:min(100%,46.2vw);aspect-ratio:var(--cm-pan,.462);border-radius:18px;border:4px solid var(--ui-linea);background:#4c9a42;box-shadow:0 5px 12px #163a5240}
+.cm-tel figcaption{display:grid;gap:1px;text-align:center;padding-top:7px;line-height:1.2}.cm-tel figcaption b{font:800 18px/1.15 var(--ui-t)}.cm-tel figcaption span{font-size:14px;color:var(--ui-suave)}
+.cm-ops{display:grid;gap:7px;flex:1 1 0;min-height:335px;max-height:587px;grid-auto-rows:minmax(50px,1fr)}
+.cm .cm-op{position:relative;display:grid;grid-template-columns:46px 1fr;align-items:center;column-gap:7px;text-align:left;padding:3px 8px;border-radius:12px;background:#ffffff9e;box-shadow:0 0 0 1.5px #263f5138}.cm-op b{font:800 15.5px/1.1 var(--ui-t)}.cm-op em{grid-column:2;font:600 12px/1 var(--ui-x);color:var(--ui-bien);align-self:start}.cm-op svg{grid-row:1/span 2}.cm-op b:last-child{grid-row:1/span 2}
+.cm .cm-op[aria-checked=true]{background:linear-gradient(#fff6c4,#ffd94f);box-shadow:0 0 0 2px var(--ui-linea),0 3px 7px #263f5133}.cm-op[aria-checked=true] em{color:#2d5c20}
+.cm-fila{display:grid;gap:5px}.cm-fila>span{font-weight:600;padding-left:2px}.cm-panel .ui-seg{flex-wrap:wrap}
+.cm-tiras,.cm-radar{display:flex;flex-direction:column;flex:1;justify-content:space-between;max-height:600px}.cm-radar{justify-content:flex-start;gap:12px}.cm-radar p{font-size:14px;color:var(--ui-suave)}
+.cam-tira{display:grid;grid-template-columns:1fr auto;align-items:center;min-height:44px;padding:0 2px;line-height:1.1}.cam-tira span{font-weight:600;font-size:14px;letter-spacing:-.01em}.cam-tira output{font:800 14px/1 var(--ui-t);font-variant-numeric:tabular-nums}
+/* La zona que agarra el dedo mide 44 puntos aunque la línea sea fina: se extiende por arriba, debajo del rótulo. */
+.ui .cam-tira input[type=range]{grid-column:1/3;appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:-16px 0 0;padding:14px 0 0;background-origin:content-box!important;border:0;border-radius:0;box-shadow:none;cursor:pointer;touch-action:pan-y;background:linear-gradient(90deg,#0000 11px,#263f5199 11px 13px,#0000 13px) no-repeat calc(var(--r)*100%) 50%/24px 16px,linear-gradient(90deg,#e0a300 var(--p),#263f5140 var(--p)) no-repeat 50% 50%/calc(100% - 8px) 6px}
+.cam-tira input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#fff,#ffe27a);border:2px solid var(--ui-linea);box-shadow:0 2px 3px #263f5155}.cam-tira input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#ffe27a;border:2px solid var(--ui-linea)}
+.cm-pie{flex:none;display:flex;gap:8px}.cm-pie .ui-b{flex:1 1 auto;padding-inline:8px;white-space:nowrap}.cm-pie .oro{flex-grow:2}
+@media(orientation:landscape){.cm-cuerpo{grid-template:1fr/minmax(0,1.05fr) minmax(0,1fr);gap:12px;padding:8px 0}.cm-mesa{display:flex;flex-direction:column;gap:8px;min-height:0;grid-area:1/2}.cm-tel{grid-area:1/1}.cm-tel canvas{max-width:100%;max-height:calc(100% - 28px);width:100%;height:auto;flex:0 1 auto}.cm-tel figcaption{display:flex;gap:8px;align-items:baseline}.cm-panel{flex:1}
+ .cm-ops{grid-template-columns:1fr 1fr 1fr;grid-auto-rows:minmax(50px,1fr);min-height:107px;max-height:190px}.cm .cm-op{grid-template-columns:1fr;justify-items:center;text-align:center;align-content:center;gap:1px;padding:4px}.cm-op svg,.cm-op b,.cm-op em,.cm-op b:last-child{grid-area:auto}.cm-op svg{height:30px;width:36px}.cm-op b{font-size:14px}.cm-op em{align-self:auto}
+ .cm-tiras{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-content:space-evenly}.cm-tiras .cam-tira:last-child{grid-column:1/3}
+ .cm-vista .cm-fila,.cm-radar .cm-fila{grid-template-columns:auto 1fr;align-items:center;gap:10px}.cm-radar{gap:6px;display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-content:start}.cm-radar p{grid-column:1/3}
+ .cm-pie .ui-b{min-height:44px}.cam-tira{min-height:43px}}
+@media(orientation:landscape) and (max-height:400px){.cm-cuerpo{padding:3px 0}.cm-mesa{gap:2px}}
+.cm-tapon{position:fixed;inset:0;z-index:90}
+@media(max-width:389px){.cm .cm-op{column-gap:4px;padding:3px 5px}.cm-op b{font-size:14.500px}}.pc-items+.pc-filas{margin-top:10px}
+@media(max-width:430px){.prv-hoja.dos header h2{display:none}.prv-hoja.dos .prv-tabs{flex:1}}
+.ui .prv-cam{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:11px;background:#ffffff9e}
+/* ---- Radar: ocupa el lugar del mapa. */
+#map.sin{display:none}#map.radar{border-radius:9px;transition:none}
+@media(orientation:landscape){#pista:not([hidden])~#map.radar{visibility:visible}}.pens #map.radar{visibility:hidden}
+/* En la tanda, la cuenta y el cartel no comparten lugar. Solo con las vistas desde atrás: la de costado queda como estaba. */
+@media(orientation:portrait){.desde-atras #shootout{top:calc(var(--st) + 122px)}}
+@media(orientation:landscape){.desde-atras.pens #banner,.desde-atras.pens #banner.vivo,.desde-atras.pens #banner:not(.vivo){right:calc(var(--sr) + 216px)}}
+/* ---- Prueba de cámaras */
+#pru{position:fixed;left:var(--sl);right:var(--sr);top:var(--st);z-index:12;display:grid;gap:6px;color:#fff7db;font:600 14px/1.1 var(--ui-x);user-select:none;-webkit-user-select:none}
+.en-prueba :is(#board,#banner,#pista,#keys){visibility:hidden!important}.en-prueba.pru-mira :is(#pause,#shootout,#map:not(.radar)){visibility:hidden}@media(orientation:landscape){.en-prueba.pru-mira #bar{visibility:hidden}}
+#pru button{min-height:44px;min-width:44px;border:0;margin:0;padding:0 8px;border-radius:10px;background:#0c3044e0;color:#fff7db;font:600 14px/1.05 var(--ui-x);box-shadow:inset 0 0 0 1.5px #ffffff38;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+#pru button:active{background:#1b566a}#pru svg{display:block;flex:none;pointer-events:none}
+#pru .pru-a{display:flex;gap:6px}#pru .pru-sit{flex:1;min-width:0;flex-direction:column;gap:2px}#pru .pru-sit b{font:800 16px/1.05 var(--ui-t);white-space:nowrap}#pru .pru-sit small{font-size:12px;color:#b9dbe2;white-space:nowrap}
+#pru .pru-b{display:flex;gap:4px}#pru .pru-b button{flex:1 1 auto;padding:0 2px;font-size:12.500px;letter-spacing:-.02em;min-width:44px}#pru [aria-pressed=true]{background:linear-gradient(#fff6c4,#ffd442);color:#263f51;box-shadow:0 0 0 2px #263f51}
+#pru .pru-b b{font:inherit}
+#pru .pru-lista{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;border-radius:14px;background:#071f2ef2}
+/* Mientras se mira, la palanca y los botones de juego quedan apagados y el botón de la prueba va en su lugar: no tapa la jugada. */
+.pru-mira.en-prueba :is(#pad,#acts){opacity:.2}.con-hoja #pru{visibility:hidden}
+.pru-pie{position:fixed;left:0;right:0;bottom:calc(var(--sb) + 26px + var(--pad)/2 - 25px);display:flex;justify-content:center;gap:8px;z-index:12;pointer-events:none}.pru-pie button{pointer-events:auto}
+#pru .pru-pie button{min-height:50px;padding:0 20px;font:800 16px/1 var(--ui-t);border-radius:14px}#pru .pru-pie .oro{background:linear-gradient(#fff6c4,#ffd442);color:#263f51;box-shadow:0 0 0 2px #263f51,0 3px 8px #0006}
+#pru.chica{left:auto;top:calc(var(--st) + 52px);display:block}#pru.chica button{width:44px;height:44px;padding:0;background:#071f2ed9}
+@media(max-width:389px){#pru .pru-b button{font-size:11.500px}}
+@media(orientation:landscape){#pru{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}#pru .pru-lista{grid-column:1/3;grid-template-columns:repeat(4,1fr)}.pru-pie{left:auto;right:var(--sr);bottom:calc(var(--sb) + 4px);width:calc(var(--k)*3 + 18px);flex-direction:column;align-items:stretch}#pru .pru-pie button{padding:0 8px}#pru .pru-sit b{font-size:15px}}

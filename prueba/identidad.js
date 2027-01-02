@@ -42,7 +42,9 @@ function kit(c,i=0){const r=c?.identidad?.ropa?.[i];if(!r)return deFabrica(c,i);
 const patron=(c,i=0)=>{const d=c?.identidad?.ropa?.[i]?.diseno;return d?COMO_ANTES[d]:c.patterns[i]}
 // Escudo nuevo solo si se eligió uno: si no, el de siempre.
 const conEscudo=c=>!!c?.identidad?.escudo&&!!ESC()
-function escudoSvg(c,o={}){if(!conEscudo(c))return badge(c.crest,kit(c,o.i||0));return ESC().svg(de(c).escudo,{titulo:'Escudo de '+c.name,clase:'shield',...o})}
+function escudoSvg(c,o={}){const cl=ESC()&&typeof mapaClasico==='function'&&mapaClasico();if(!conEscudo(c)&&!cl)return badge(c.crest,kit(c,o.i||0));return ESC().svg(de(c).escudo,{titulo:conEscudo(c)?'Escudo de '+c.name:'',clase:'shield',...o})}
+// Estrellas: una por cada copa ganada de verdad, hasta cinco.
+const titulos=c=>{const T=c?.trophies;return Math.min(5,T&&typeof T==='object'?Array.isArray(T)?T.length:Object.values(T).reduce((n,t)=>n+(Number.isFinite(t?.g)&&t.g>0?Math.floor(t.g):0),0):0)}
 // ---- Para dibujar futbolistas
 let hecho={k:'',v:null}
 function figuras(c){const q=c?.identidad;if(!q)return {escudo:null,marca:null};const M=MAR(),id=M&&M.delFrente?M.delFrente(c):null,k=JSON.stringify([q.escudo,q.colores,id]);if(hecho.k!==k)hecho={k,v:{escudo:conEscudo(c)?ESC().figura(de(c).escudo,{simple:true}):null,marca:id&&M.figura(id)||null}};return hecho.v}
@@ -63,5 +65,5 @@ function desdeOriginal(c,i,que,v){if(!propia(c))return;const q=de(c),r=q.ropa[i]
 // Cuál de los tres escudos de siempre es, con los colores que tenga, o -1 si es uno propio.
 function cualViejo(e){return [0,1,2].findIndex(n=>JSON.stringify(ESC().deViejo(n,[e.c1,e.c2]))===JSON.stringify(e))}
 const deSiempre=c=>conEscudo(c)?cualViejo(ESC().limpio(de(c).escudo,de(c).colores)):c.crest|0
-return Object.freeze({deSiempre,de,ropa,kit,patron,escudoSvg,limpia,propia,puesto,viste,paraPartido,figuras,cambiaColor,desdeOriginal,DISENOS,CUELLOS,MEDIAS})
+return Object.freeze({deSiempre,de,ropa,kit,patron,escudoSvg,titulos,limpia,propia,puesto,viste,paraPartido,figuras,cambiaColor,desdeOriginal,DISENOS,CUELLOS,MEDIAS})
 })()

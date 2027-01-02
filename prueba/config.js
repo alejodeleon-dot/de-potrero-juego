@@ -1,5 +1,5 @@
 // Ajustes centrales. Cada multiplicador es independiente y se aplica sobre la velocidad física de 0.3.1.
-const VERSION='0.5.0'
+const VERSION='0.6.0'
 const GROW=Object.freeze({x:1.25,y:1.35}) // crecimiento físico del campo respecto de 0.3.1
 // Tres ritmos a la vista: CLÁSICO, ARCADE (de fábrica) y TURBO. Los dos con antes:true son los que se podían elegir hasta la 0.5.0:
 // quien los tenía puestos los conserva, y solo a esa persona se le muestran. El orden no se cambia: es lo que guarda cada teléfono.
@@ -37,6 +37,8 @@ const TIMES=Object.freeze({glide:.96,rise:.38,cool:3.9,kick:.36,regain:.22})
 // La versión de prueba se publica en /prueba/ y comparte navegador con la versión oficial: guarda todo con otro nombre y nunca escribe lo ajeno.
 const PRUEBA=typeof location!=='undefined'&&/\/prueba\//.test(location.pathname||''),RAIZ=PRUEBA?'prueba.potrero.':'potrero.'
 const settingsKey=RAIZ+'ajustes.1'
+// Club de muestra (novedades.js). Mientras está abierto, todo lo que el juego lee y escribe va a esta caja en memoria: el teléfono ni se lee ni se toca.
+let CAJA=null
 // Opciones a prueba en 0.5.0. arco y circulo: 0 es la medida de 0.4.1; las otras, en alturas de jugador.
 const ARCOS=[{name:'El de antes',n:0},{name:'3 jugadores',n:3},{name:'4 jugadores',n:4},
  // El dueño eligió probar 4. En 5 contra 5 la cancha es corta y con ese arco salían más de 5 goles por partido: ahí va uno más chico. Las otras opciones siguen disponibles y valen para todos los formatos.
@@ -45,10 +47,12 @@ const ARCO_FORMATO={5:2.5,7:4,9:4.4,11:5}
 const CIRCULOS=[{name:'El de antes',n:0},{name:'5 jugadores',n:5},{name:'10 jugadores',n:10},{name:'En proporción',n:0,largo:.2}] // largo: diámetro como parte del largo de la cancha
 // Qué futbolistas se ven: 'original' (los del juego, con prefs.style), 'ilustrado' o 'nuevo' (Clásico). Vacío: nuevo en Potrero Clásico, original en la otra dirección.
 const GENTE=['original','ilustrado','nuevo'],gente=()=>prefs.gente||(prefs.arte==='clasico'?'nuevo':'original')
-const prefs={gente:'',v:5,tempo:3,cam:3,arco:3,circulo:3,circuloVisto:1,style:'clasico',arte:PRUEBA?'clasico':'original',claCam:'35',claRen:'c',claBot:'c',claLet:'bitter',claLab:false,names:false,edge:false,correrBoton:1,letra28:1,venue:'potrero',quality:0,fps:0,mute:false,volFx:.7,volCrowd:.7,volUi:.35}
-function loadPrefs(){
+const prefs={gente:'',v:5,tempo:3,cam:3,arco:3,circulo:3,circuloVisto:1,style:'clasico',arte:PRUEBA?'clasico':'original',claCam:'35',claRen:'c',claBot:'c',claLet:'alfa',claLab:false,names:false,edge:false,correrBoton:1,letra3:1,venue:'potrero',quality:0,fps:0,mute:false,volFx:.7,volCrowd:.7,volUi:.35}
+// Sin argumento lee lo guardado en este teléfono. Con uno, toma los ajustes de una partida importada: la misma revisión para los dos.
+function loadPrefs(traidos){
+ let guardadaV=null
  try{
-  const d=JSON.parse(localStorage.getItem(settingsKey))||{}
+  const d=traidos||JSON.parse(localStorage.getItem(settingsKey))||{};guardadaV=d.camV
   // Los ajustes de versiones anteriores conservan ayudas; ritmo y cámara arrancan en lo que hay que probar.
   if(d.v===5){
    if(TEMPOS[d.tempo])prefs.tempo=d.tempo
@@ -64,11 +68,14 @@ function loadPrefs(){
   if(typeof d.mute==='boolean')prefs.mute=d.mute
   for(const k of ['volFx','volCrowd','volUi'])if(Number.isFinite(d[k]))prefs[k]=Math.max(0,Math.min(1,d[k]))
   const uno=(k,L)=>{if(L.includes(d[k]))prefs[k]=d[k]}
-  uno('quality',[0,1,2,3]);uno('fps',[0,30,60]);if(d.venue==='estadio')d.venue='ciudad';uno('venue',['propio','potrero','barrio','ciudad','nacional']);uno('arte',['original','clasico']);uno('gente',GENTE);uno('claCam',['antes','25','35','45']);uno('claRen',['a','b','c']);uno('claBot',['a','b','c']);if(d.claLet==='alfa'&&!d.letra28)delete d.claLet;uno('claLet',['bitter','alfa','bowlby','bree','lilita','roboto','luckiest']);uno('claLab',[false,true]);uno('style',['clasico','equilibrada','simpatica','atletica','atletica2','flash2000'])
+  uno('quality',[0,1,2,3]);uno('fps',[0,30,60]);if(d.venue==='estadio')d.venue='ciudad';uno('venue',['propio','potrero','barrio','ciudad','nacional']);uno('arte',['original','clasico']);uno('gente',GENTE);uno('claCam',['antes','25','35','45']);uno('claRen',['a','b','c']);uno('claBot',['a','b','c']);if(d.claLet==='bitter'&&!d.letra3)delete d.claLet;uno('claLet',['bitter','alfa','bowlby','bree','lilita','roboto','luckiest']);uno('claLab',[false,true]);uno('style',['clasico','equilibrada','simpatica','atletica','atletica2','flash2000'])
  }catch{}
+ prefs.camV=CamaraV.normalizar(guardadaV)
+ // Solo en el enlace de prueba, a pedido del dueño: la primera vez arranca con la cámara desde atrás del arco. Lo que elija después se respeta.
+ if(PRUEBA&&!traidos){let visto=1;try{visto=(JSON.parse(localStorage.getItem(settingsKey))||{}).camPrueba}catch{}if(!visto)prefs.camV.id='equilibrada';prefs.camPrueba=1}
  tempoIndex=prefs.tempo
 }
-function savePrefs(){try{localStorage.setItem(settingsKey,JSON.stringify(prefs))}catch{}}
+function savePrefs(){if(CAJA)return;try{localStorage.setItem(settingsKey,JSON.stringify(prefs))}catch{}}
 function setTempo(i){if(!TEMPOS[i])return;tempoIndex=prefs.tempo=i;savePrefs()}
 function setPref(k,i){prefs[k]=i;savePrefs();if(k==='arte')emit('arte')}
 // Avisos entre módulos: el juego emite; sonido, dibujo e interfaz escuchan. Un oyente que falla no detiene el partido.

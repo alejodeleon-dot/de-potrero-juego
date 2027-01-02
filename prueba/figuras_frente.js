@@ -84,7 +84,9 @@ function dibujar(ap,o={}){
   return [x*(1+.011*aire*sube*(1-liso(-490,-520,y)))+peso*(8*cad-6.5*hom)+br*Math.sign(x)*aire*.8+Math.sign(x)*rod*rod*floja*Math.abs(peso)*4,y-aire*2.6*Math.max(sube,br)-peso*x*(.045*cad*(1-hom)-.022*hom*(1-liso(-495,-530,y)))]}
  const en=H.en;let gira=null;H.en=function(P){if(gira)P=P.map(gira);return en.call(this,P).map(p=>{const r=mueve(p[0],p[1]);r[1]*=esc;r[0]*=esc;if(p[2]===0)r[2]=0;return r})}
  // Giro de cabeza: lo que está al centro de la cara se corre más que los bordes, como en una esfera.
- const t=q.giro*lado*7.5,cab=()=>{const a=q.giro*lado*.022+peso*.012,z=(ap.cabeza||.92),co=C(a)*z,si=S(a)*z;gira=p=>{const r=[p[0]+t*Math.max(-.25,1-(p[0]*p[0])/2300)*(p[1]>40?0:1),p[1]];if(p[2]===0)r[2]=0;return r};H.con([co,si,-si,co,0,-531],()=>D.cabeza(H,'frente',rostro,M,ge,o.parpado??q.parp));gira=null}
+ const t=q.giro*lado*7.5,cab=()=>{const a=q.giro*lado*.022+peso*.012,z=(ap.cabeza||.92),co=C(a)*z,si=S(a)*z;gira=p=>{const r=[p[0]+t*Math.max(-.25,1-(p[0]*p[0])/2300)*(p[1]>40?0:1),p[1]];if(p[2]===0)r[2]=0;return r};const pa=o.parpado??q.parp
+  if(F.Rostro){const t2=t/.695;gira=p=>{const r=[p[0]+t2*Math.max(-.25,1-p[0]*p[0]/4760),p[1]];if(p[2]===0)r[2]=0;return r};H.con([co,si,-si,co,0,-531+47*z],()=>F.Rostro.cabeza(H,ap,{vista:'frente',gesto:o.gesto||ap.gesto,parpado:pa,escala:.695}))}
+  else H.con([co,si,-si,co,0,-531],()=>D.cabeza(H,'frente',rostro,M,ge,pa));gira=null}
  const antes=F.directo;if(o.directo)F.directo=1
  try{H.capa('pierna-izquierda',()=>pierna(H,-1,A,M));H.capa('pierna-derecha',()=>pierna(H,1,A,M));H.capa('pantalon',()=>pantalon(H,A,M));const br=()=>H.capa('brazos',()=>{brazo(H,-1,A,M);brazo(H,1,A,M)});if(!k.larga)br();H.capa('cuello',()=>cuello(H,A,M));H.capa('camiseta',()=>camiseta(H,A,M,false));if(k.larga)br();H.capa('cabeza',cab)}finally{F.directo=antes}
  const e=esc;return {ops:H.ops,cabeza:[0,-531*e],manos:[[-92*e,-277*e],[92*e,-277*e]],pies:[[PIE*e,-30*e],[-PIE*e,-30*e]]}}

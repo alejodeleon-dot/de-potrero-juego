@@ -8,21 +8,22 @@ function receiverHint(){
  if(clock>hintAt||clock<hintAt-1){hintAt=clock+.12;hint=receiverFor(false,aim())}
  return hint
 }
+let aplaste=.52 // cuánto se aplastan los anillos del piso; las cámaras verticales miran más de arriba y lo cambian mientras dibujan
 function ring(x,y,r,color,w,dash){
  const k=lens.tilt
  if(!(r>0&&k>0))return // detrás de la cámara: no hay círculo que dibujar
- c.beginPath();c.ellipse(x,y,r,r*.52/k,0,0,tau);c.strokeStyle='#0b1a26';c.lineWidth=w+5;c.stroke()
- if(dash)c.setLineDash([r*.5,r*.28]);c.beginPath();c.ellipse(x,y,r,r*.52/k,0,0,tau);c.strokeStyle=color;c.lineWidth=w;c.stroke();if(dash)c.setLineDash([])
+ c.beginPath();c.ellipse(x,y,r,r*aplaste/k,0,0,tau);c.strokeStyle='#0b1a26';c.lineWidth=w+5;c.stroke()
+ if(dash)c.setLineDash([r*.5,r*.28]);c.beginPath();c.ellipse(x,y,r,r*aplaste/k,0,0,tau);c.strokeStyle=color;c.lineWidth=w;c.stroke();if(dash)c.setLineDash([])
 }
 // Tu anillo es también tu aire: el arco pintado se va gastando. Una sola marca en lugar de anillo, flecha, nombre y barra.
 function anillo(x,y,r,w,aire){
  const k=lens.tilt;if(!(r>0&&k>0))return
- const R=r*.52/k,q=clamp(aire,0,1)*Math.PI;c.beginPath();c.ellipse(x,y,r,R,0,0,tau);c.strokeStyle='#0b1a26';c.lineWidth=w+4;c.stroke();c.strokeStyle='#fff6';c.lineWidth=w*.7;c.stroke()
+ const R=r*aplaste/k,q=clamp(aire,0,1)*Math.PI;c.beginPath();c.ellipse(x,y,r,R,0,0,tau);c.strokeStyle='#0b1a26';c.lineWidth=w+4;c.stroke();c.strokeStyle='#fff6';c.lineWidth=w*.7;c.stroke()
  if(q>.02){c.beginPath();c.ellipse(x,y,r,R,0,Math.PI/2-q,Math.PI/2+q);c.strokeStyle=aire<.18?'#ff5f45':aire<.4?'#ffa733':ARROW;c.lineWidth=w;c.stroke()}
 }
 // Puntas en el piso, pegadas al anillo de quien corre: tres celestes para el compañero al que le gritaste ¡Picá!, una amarilla atrás tuyo, que te empuja, con Correr (adelante taparía la pelota).
 function puntas(x,y,r,dx,dy,color,n,fuerza){
- const k=lens.tilt,t=clock*3.4,m=Math.hypot(dx,dy)||1,q=.52/k;dx/=m;dy/=m;c.lineJoin='round'
+ const k=lens.tilt,t=clock*3.4,m=Math.hypot(dx,dy)||1,q=aplaste/k;dx/=m;dy/=m;c.lineJoin='round'
  // Se arma acostada en el piso: de costado se ve entera y para arriba, aplastada como el anillo.
  for(let i=0;i<n;i++){const l=n>1?r*(1.5+i*.62):-r*1.75,d=r*.36,p=(u,v)=>[x+dx*(l+u)-dy*v,y+(dy*(l+u)+dx*v)*q];c.globalAlpha=clamp(fuerza,0,1)*(n>1?.4+.6*Math.max(0,Math.cos((t-i*.33)*tau*.5)):1);c.beginPath();c.moveTo(...p(-d*.7,-d*1.25));c.lineTo(...p(d*.7,0));c.lineTo(...p(-d*.7,d*1.25));c.strokeStyle='#0b1a26';c.lineWidth=r*.36;c.stroke();c.strokeStyle=color;c.lineWidth=r*.19;c.stroke()}
  c.globalAlpha=1
@@ -47,6 +48,8 @@ let pixel=1,cssScale=1,area=''
 // La cámara nueva dibuja con perspectiva real. Las herramientas de prueba y la práctica suelta usan la anterior.
 const enPerspectiva=()=>lens.index>2&&!full&&!showTactics&&squad
 function draw(dt=1/60){
+ if(CamaraV.activa()){hornearLugar();lens.flat=true;EscenaVertical.dibujar(dt);return}
+ if(E?.vertical){E=null;area='';lens.ready=false;EscenaVertical.soltar()} // se volvió a una de las de antes
  const persp=enPerspectiva()
  if(persp)hornearLugar();else if(groundMode!==groundKey())town()
  lens.flat=persp;if(persp)drawPerspectiva(dt);else drawClasica(dt)
@@ -137,7 +140,7 @@ function reticle(P){
  c.lineWidth=5;dot(x,y-z,15,17,'#ffd52e55','#0b1a26');c.lineWidth=2.5;dot(x,y-z,15,17,'transparent',ARROW);dot(x,y-z,3,3.4,ARROW)
 }
 function zoomText(){$('#zoom').textContent=full?'Volver':'Ver todo';pressTools()}
-function selectShot(index){lens.index=index;prefs.cam=index;savePrefs();full=false;zoomText()}
+function selectShot(index){if(CamaraV.pref().id!=='clasica')CamaraV.elegir('clasica');lens.index=index;if(!CamaraV.probando){prefs.cam=index;savePrefs()}full=false;zoomText()}
 // ---- Dibujo en perspectiva ----
 let E=null,tablero=['','']
 const proj=(x,y,h=0)=>E.ver(x,y,h)
@@ -567,6 +570,7 @@ function drawPerspectiva(dt){
 }
 // Compañeros fuera de pantalla: una flecha con su número en el borde.
 function edgeArrows(actors,mate,at,w,h,portrait){
+ if(E?.vertical)E.fichas=[]
  for(const a of actors){
   if(a.goal||a.red||a.active||a===mate)continue
   const t=a.y-73*at(a.y);if(a.x>8&&a.x<w-8&&t>0&&a.y<h+4)continue
@@ -575,7 +579,10 @@ function edgeArrows(actors,mate,at,w,h,portrait){
 }
 // Ficha redonda en el borde con el número del compañero que quedó afuera y para qué lado está.
 function alBorde(a,at,w,fondo,tinta,r){
-  const m=r*2.1,X=clamp(a.x,m,w-m),Y=clamp(a.y-50*at(a.y),E.techo+m,E.zona[3]-m*.6),g=Math.atan2(a.y-50*at(a.y)-Y,a.x-X)
+  const m=r*2.1;let X=clamp(a.x,m,w-m),Y=clamp(a.y-50*at(a.y),E.techo+m,E.zona[3]-m*.6);const q=E.radar;if(q&&X>q[0]-m&&X<q[2]+m&&Y<q[3]+m)Y=q[3]+m // no se le encima al radar
+  // Ni a la palanca ni a los botones: parado va arriba, acostado se corre al medio. Si ya hay otra ficha ahí, sube un lugar.
+  if(E.vertical){for(const k of E.hud)if(k[1]>E.h*.4&&X>k[0]-m&&X<k[2]+m&&Y>k[1]-m){if(E.portrait||k[3]-k[1]<E.h*.15)Y=k[1]-m;else X=k[0]<w/2?k[2]+m:k[0]-m}for(const k of E.fichas||[])if(Math.abs(k[0]-X)<r*2.2&&Math.abs(k[1]-Y)<r*2.2)Y=k[1]-r*2.5;(E.fichas||=[]).push([X,Y])}
+  const g=Math.atan2(a.y-50*at(a.y)-Y,a.x-X)
   c.save();c.translate(X,Y);c.lineWidth=2/cssScale;dot(0,0,r,r,fondo,tinta)
   c.save();c.rotate(g);c.beginPath();c.moveTo(r*1.75,0);c.lineTo(r*1.05,-r*.55);c.lineTo(r*1.05,r*.55);c.closePath();c.fillStyle=fondo;c.fill();c.strokeStyle=tinta;c.lineWidth=1.4/cssScale;c.stroke();c.restore()
   c.font='900 '+r*1.12+'px Arial';c.textAlign='center';c.fillStyle=tinta;c.fillText(person(false,a.id)?.number??a.id+2,0,r*.4);c.restore()

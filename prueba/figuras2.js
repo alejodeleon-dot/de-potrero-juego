@@ -7,7 +7,7 @@ const HUESOS={cadera:20,muslo:129,canilla:129,tobillo:27,tronco:190,hombro:61,br
 // ---- Color: pleno, una sombra y su tinta. Nada se apaga: la sombra mantiene el color.
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),aHex=v=>'#'+v.map(n=>lim(Math.round(n),0,255).toString(16).padStart(2,'0')).join(''),por=(h,m)=>aHex(hex(h).map((v,i)=>v*m[i])),memo=new Map()
 const mat=(h,t='tela')=>{const k=h+t;let m=memo.get(k);if(m)return m;const c=F.claridad(h)
- if(t==='piel')m={b:h,s:por(h,[.87,.78,.72]),p:por(h,[.74,.62,.57]),l:F.tinte(h,'#fff3dc',.4),t:por(h,[.5,.39,.34])}
+ if(t==='piel')m={b:h,s:por(h,c<.42?[.74,.68,.7]:[.82,.73,.68]),p:por(h,c<.42?[.52,.45,.48]:[.62,.5,.46]),l:F.tinte(h,'#fff3dc',.4),t:por(h,[.5,.39,.34])}
  else if(t==='pelo')m={b:h,s:por(h,[.7,.68,.7]),l:F.tinte(h,'#ffe2b8',.2),t:por(h,[.42,.38,.4])}
  else if(c>.8)m={b:h,s:por(h,[.85,.87,.91]),l:'#ffffff',t:'#4b4d59'}
  else if(c<.17)m={b:F.tinte(h,'#4a5068',.14),s:por(h,[.55,.55,.62]),l:F.tinte(h,'#9aa5c4',.3),t:por(h,[.3,.3,.36])}
@@ -220,9 +220,11 @@ function dibujar(ap,o={}){
  const c=medida(ap),yaw=lim(o.giro??GIROS[o.vista]??50,0,180),k=ap.kit,H=new F.Hoja(3.1,o.tinta||4.4),[M,bo]=materiales(ap);H.espejo=o.espejo;H.chico=o.chico||0
  const pose=typeof o.pose==='object'?o.pose:F.pose(o.pose||ap.pose||'confiado',o.seg||0,ap),A={...ap,c,yaw,huesos:HUESOS,cordon:bo[1],marca:bo[1],cuello:k.cuello||'v',media:k.mediaTipo||'dos',franja:k.franja??(k.patron==='mangas'||k.patron==='lisa'),ribete:k.patron==='franjas'||k.patron==='pecho',mangaLarga:k.larga,capitan:o.capitan??ap.capitan},esc=ap.alto||1
  const ge=GESTO[TRADUCE[o.gesto||ap.gesto]||'neutral'],rostro={cara:ap.cara,nariz:ap.nariz,ojos:ap.ojos,ceja:ap.ceja,pelo:ap.pelo,barba:ap.barba,sombraBarba:ap.barba==='sombra',iris:F.IRIS[ap.iris]||ap.iris||F.IRIS[0],vincha:ap.vincha,cejaColor:F.tinte(M.pelo.b,'#1a1014',.45)}
- if(o.soloCabeza){cabeza(H,vistaDe(yaw),rostro,M,ge,1);return {ops:H.ops}}
+ // La cabeza nueva (figuras_rostro.js) mide 200 sobre un cuerpo de 1000; acá el cuerpo es de 640 y el mentón va en +18.
+ const testa=(v,p)=>F.Rostro&&!o.caraVieja?H.con([1,0,0,1,v==='tres'?-5:v==='perfil'?-3:0,47],()=>F.Rostro.cabeza(H,ap,{vista:v,gesto:o.gesto||ap.gesto,parpado:p,mini:!!H.chico&&!o.grande,escala:.695})):cabeza(H,v,rostro,M,ge,p)
+ if(o.soloCabeza){testa(vistaDe(yaw),1);return {ops:H.ops}}
  let r;H.con([esc,0,0,esc,0,0],()=>{const S0=o.S0||F.esqueleto(pose,'tres',A);S0.yaw=yaw;const v=vistaDe(o.mira??yaw),co=S0.P(S0.cuello),nu=S0.P(S0.nuca),in2=Math.atan2(co[0]-nu[0],nu[1]-co[1])*.55+((pose.cab||0)*(yaw>112?-.6:1)+(o.cabeza||0))*G,kk=(ap.cabeza||.94)*(c.ca||1),a=C(in2)*kk,b=S(in2)*kk
-  r=cuerpo(H,S0,pose,A,M,decorado(ap,yaw,o.espejo,o.chico),()=>o.cabezaFn?o.cabezaFn(H,S0):H.con([a,b,-b,a,co[0]+(yaw>60&&yaw<112?3:0),co[1]],()=>cabeza(H,v,rostro,M,ge,o.parpado??(o.seg?F.parpadeo(o.seg,ap):1))));if(pose.copa)H.capa('copa',()=>F.Tela.copa(H,r))})
+  r=cuerpo(H,S0,pose,A,M,decorado(ap,yaw,o.espejo,o.chico),()=>o.cabezaFn?o.cabezaFn(H,S0):H.con([a,b,-b,a,co[0]+(yaw>60&&yaw<112?3:0),co[1]],()=>testa(v,o.parpado??(o.seg?F.parpadeo(o.seg,ap):1))));if(pose.copa)H.capa('copa',()=>F.Tela.copa(H,r))})
  r.ops=H.ops;r.cabeza=[r.cabeza[0]*esc,r.cabeza[1]*esc];r.pies=r.pies.map(p=>[p[0]*esc,p[1]*esc]);return r}
 F.Tela.figura=tela2;F.Tela.marca=marca2;F.Dos={HUESOS,mat,cuerpo,cabeza,vistaDe,VC,GESTO,PELO,contorno,dibujar,medida,materiales,GIROS,decorado,TRADUCE}
 })(FIG)

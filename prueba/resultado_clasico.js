@@ -21,17 +21,20 @@ function goles(L,rojo){
 const lado=(e,n,g)=>'<div><span class="re-escudo">'+e+'</span><b>'+esc(n)+'</b><p class="re-goles">'+g+'</p></div>'
 // o: {t, sub, won, yo:{escudo,nombre}, el:{escudo,nombre}, goals, away, pens, list}
 const cara=o=>'<div class="re-cara"><h2>'+UI.titulo(o.t,{h:parado()?Math.min(50,innerWidth*.125):innerHeight<400?34:42,max:innerWidth*.8,tinta:o.won>0?'oro':'marfil'})+'</h2><small class="re-sub">'+esc(o.sub)+'</small>'
- +'<div class="re-vs">'+lado(o.yo.escudo,o.yo.nombre,goles(o.list,false))+'<strong aria-label="'+o.goals+' a '+o.away+'">'+o.goals+'<i>–</i>'+o.away+(o.pens?'<small>Penales '+o.pens.join(' – ')+'</small>':'')+'</strong>'+lado(o.el.escudo,o.el.nombre,goles(o.list,true))+'</div></div>'
+ +'<div class="re-vs">'+lado(o.yo.escudo,o.yo.nombre,goles(o.list,false))+'<strong class="ui-num" aria-label="'+o.goals+' a '+o.away+'">'+o.goals+'<i>–</i>'+o.away+(o.pens?'<small>Penales '+o.pens.join(' – ')+'</small>':'')+'</strong>'+lado(o.el.escudo,o.el.nombre,goles(o.list,true))+'</div></div>'
+// El equipo en la foto del final: la figura adelante y dos compañeros. El ánimo sale del resultado.
+const ANIMO={gano:['celebrando','confiado','punos'],empato:['esperando','relajado','concentrado'],perdio:['decepcionado','cintura','relajado']}
+const foto=f=>mapaClasico()&&FIG.activo()?'<figure class="re-foto"><canvas aria-hidden="true"></canvas>'+(f?'<figcaption>'+UI.ico('estrella',20)+'<small>Figura</small><b>'+esc(f.name)+'</b></figcaption>':'')+'</figure>':''
+function pintaFoto(raiz,c,w,pid){const cv=raiz.querySelector('.re-foto canvas');if(!cv)return;const A=ANIMO[clima(w)],[u,a,b]=EscenaCla.trio(c,pid),v=w>0,W=cv.clientWidth,H=cv.clientHeight,solo=W<H*.95,s=Math.min(.27,H*.27/W)
+ EscenaCla.grupo(cv,c,solo?[{u,pose:A[0],x:.5,alto:1}]:[{u:a,pose:A[1],gesto:v?'confiado':undefined,x:.5-s,alto:v?.82:.93,pie:.965},{u:b,pose:A[2],gesto:v?'festejo':undefined,x:.5+s,alto:v?.82:.93,pie:.965,espejo:true},{u,pose:A[0],x:.5,alto:1}])}
 const clima=w=>w>0?'gano':w?'perdio':'empato'
 const LUZ='<i class="re-luz" aria-hidden="true"></i>'
 // ---- Recompensas: solo lo que sumó, en una fila.
-const HINCHA='<svg class="re-ico" viewBox="0 0 48 48" width="30" height="30" aria-hidden="true"><g stroke="#263f51" stroke-width="2.600" stroke-linejoin="round"><path d="M6 44C6 31 14 27 24 27S42 31 42 44Z" fill="#3d9be0"/><path d="M18 27.500H30V44H18Z" fill="#fff"/><circle cx="24" cy="16" r="10.500" fill="#f3bd91"/><path d="M13 15C12 3 36 3 35 15C30 10 20 10 13 15Z" fill="#ffd442"/></g></svg>'
-const XP='<svg class="re-ico" viewBox="0 0 48 48" width="30" height="30" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="#57b9ea" stroke="#263f51" stroke-width="2.600"/><path d="M10 20A15 15 0 0 1 38 20" fill="none" stroke="#d8f3ff" stroke-width="4" stroke-linecap="round"/><path d="M14 27L24 16L34 27M14 36L24 25L34 36" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 function premios(r,n){
- const fila=(ic,v,t,cl='')=>'<li class="'+cl+'">'+ic+'<p><b'+(Number.isFinite(v)?' data-cuenta="'+v+'">+'+mil(v):'>'+esc(v))+'</b><small>'+t+'</small></p></li>',sube=UI.nivel({xp:r.xp[1]})>UI.nivel({xp:r.xp[0]}),L=[]
- if(r.coins>0)L.push(fila(UI.ico('moneda',32),r.coins,'monedas'))
- if(r.xp[1]>r.xp[0])L.push(fila(XP,r.xp[1]-r.xp[0],sube?'Nivel '+UI.nivel({xp:r.xp[1]}):'experiencia',sube?'sube':''))
- if(r.fans[1]>r.fans[0])L.push(fila(HINCHA,r.fans[1]-r.fans[0],'hinchas'))
+ const fila=(ic,v,t,cl='')=>'<li class="'+cl+'">'+ic+'<p><b'+(Number.isFinite(v)?' class="ui-num" data-cuenta="'+v+'">+'+mil(v):'>'+esc(v))+'</b><small>'+t+'</small></p></li>',sube=UI.nivel({xp:r.xp[1]})>UI.nivel({xp:r.xp[0]}),L=[]
+ if(r.coins>0)L.push(fila(UI.ico('moneda',34),r.coins,'monedas'))
+ if(r.xp[1]>r.xp[0])L.push(fila(UI.ico('xp',34),r.xp[1]-r.xp[0],sube?'Nivel '+UI.nivel({xp:r.xp[1]}):'experiencia',sube?'sube':''))
+ if(r.fans[1]>r.fans[0])L.push(fila(UI.ico('hinchas',34),r.fans[1]-r.fans[0],'hinchas'))
  if(r.chips>0)L.push(fila(UI.ico('billetes',30),r.chips,'billetes'))
  if(n?.unico)L.push(fila(UI.ico(n.unico.slot==='star'?'escudo':n.unico.slot==='boots'?'botines':'pelota',32),n.unico.name,'premio especial','unico'))
  return L.length?UI.panel('Recompensas','<ul class="re-premios n'+L.length+'">'+L.join('')+'</ul>','oro re-panel'+(L.length>4?' largo':'')):''
@@ -57,8 +60,9 @@ function dibujar(api){
  const won=ganador(l),copa=l.res?.copa&&typeof Torneos!=='undefined'?Torneos.novedad(c):null,rival=FOES.find(f=>f.abbr===(l.foe||'SUR'))
  const q=a.otro,pie=UI.boton('Estadísticas','data-of="planilla"','llano')+(q?UI.boton('Volver al club','data-of="seguir"','llano')+UI.boton('<span>Continuar<small>'+esc(q.k==='copa'?q.s:q.t+' · '+q.s.split(' · ')[0])+'</small></span>','data-of="otro"','oro'):copa?UI.boton('Volver al club','data-of="volver"','llano')+UI.boton(copa.alTercero?'<span>Continuar<small>Por el tercer puesto</small></span>':'Continuar','data-of="seguir"','oro'):UI.boton('Volver al club','data-of="seguir"','oro'))
  hub.innerHTML='<section id="oficina" class="ui re '+clima(won)+(nuevo?' entra':'')+'" aria-label="Resultado del partido">'+Clasico.DEFS+LUZ+UI.PASTO
-  +'<div class="re-todo">'+cara({t:titulo(won,copa),sub:copa?copa.copa.name+' · '+copa.rondaNombre.replace(/^La final$/,'Final'):l.kind||'Partido',won,yo:{escudo:Identidad.escudoSvg(c),nombre:c.name},el:{escudo:rival?escudoDe(rival):'',nombre:rival?.name||l.foe||''},goals:l.goals,away:l.away,pens:l.pens,list:l.list})+(l.res?premios(l.res,copa):'')+'</div>'
+  +'<div class="re-todo">'+cara({t:titulo(won,copa),sub:copa?copa.copa.name+' · '+copa.rondaNombre.replace(/^La final$/,'Final'):l.kind||'Partido',won,yo:{escudo:Identidad.escudoSvg(c),nombre:c.name},el:{escudo:rival?escudoDe(rival):'',nombre:rival?.name||l.foe||''},goals:l.goals,away:l.away,pens:l.pens,list:l.list})+foto(l.res?.fig)+(l.res?premios(l.res,copa):'')+'</div>'
   +'<div class="re-pie">'+pie+'</div>'+(s.hoja?estadisticas(l,c,'data-of="cerrar"'):'')+'<div class="ui-aviso" role="status"></div></section>'
+ pintaFoto(hub,c,won,l.res?.fig?.pid)
  if(nuevo&&l.res)contar()
  visto=l
 }
@@ -75,5 +79,5 @@ function toque(e,api){
  const el=e.target.closest('[data-re],[data-of]');if(!el)return true;if(el.dataset.re===undefined)return false
  const [v,x]=el.dataset.re.split(':');if(v==='solapa'){solapa=x;api.dibujar()}return true
 }
-return {dibujar,toque,titulo,cara,clima,estadisticas,LUZ,QUIETO,ver:k=>{solapa=k}}
+return {dibujar,toque,titulo,cara,foto,pintaFoto,clima,estadisticas,LUZ,QUIETO,ver:k=>{solapa=k}}
 })()

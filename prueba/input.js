@@ -5,6 +5,7 @@ const key=(a,b)=>+(keys[a]||keys[b]||(a==='ShiftLeft'&&(keys.TouchSprint||keys.p
 // Dirección en coordenadas de simulación. Aplica el cambio de lado una sola vez.
 function steer(){
  if(bot)return {x:bot.x,y:bot.y,m:Math.hypot(bot.x,bot.y)}
+ if(CamaraV.activa()){const q=CamaraV.dedo(jx+key('KeyD','ArrowRight')-key('KeyA','ArrowLeft'),jy+key('KeyS','ArrowDown')-key('KeyW','ArrowUp'));return {x:q.x,y:q.y,m:Math.hypot(q.x,q.y)}}
  const s=viewSign(),x=s*(jx+key('KeyD','ArrowRight')-key('KeyA','ArrowLeft')),y=s*(jy+key('KeyS','ArrowDown')-key('KeyW','ArrowUp'))
  return {x,y,m:Math.hypot(x,y)}
 }

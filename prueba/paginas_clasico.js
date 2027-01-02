@@ -1,5 +1,5 @@
 'use strict'
-// Páginas sueltas de Potrero Clásico: portada, club nuevo, mis clubes, partido pendiente, ajustes, copia del club, y la pausa y los descansos del partido.
+// Páginas sueltas de Potrero Clásico: portada, club nuevo, mis clubes, partido pendiente, ajustes, y la pausa y los descansos del partido.
 // Solo dibuja: quién guarda y qué hace cada botón sigue en club.js, resume.js y hud.js (data-do, data-op, data-sheet). Con la dirección Original nada de esto se usa.
 const PaginasCla=(()=>{
 const esc=s=>UI.esc(s),hay=()=>mapaClasico(),B=(a,t,cl='')=>UI.boton(t,'data-do="'+a+'"',cl)
@@ -12,7 +12,7 @@ function marco(o){
  abrirPagina();vestir();cancelAnimationFrame(raf);rehace=null
  const c=o.barra===false?null:club
  hub.innerHTML=Clasico.DEFS+(c?UI.barra(c):'<div class="pc-hueco"></div>')+'<div class="ui-vent pc-vent'+(o.tabs?' contabs':'')+'">'+UI.cab(o.t,o.sub||'','data-do="'+o.vuelve+'"',{ico:o.ico?UI.ico(o.ico,30):''})+(o.tabs||'')+'<div class="pc-hoja">'+UI.PASTO+'<div class="pc-cuerpo">'+o.cuerpo+'</div>'+(o.pie?'<footer class="pc-pie">'+o.pie+'</footer>':'')+'</div></div><div class="ui-aviso" role="status"></div>'
- hub.className='ui pc '+(o.cl||'');hub.scrollTop=0;atender();avisos()
+ hub.className='ui pc '+(o.cl||'');hub.scrollTop=0;atender();avisos();rehace=o.rehace||null
 }
 function atender(){if(oye||!hub.addEventListener)return;oye=true
  // Recién terminado un partido, el pulgar sigue sobre la pantalla.
@@ -39,10 +39,10 @@ const BANDERINES='<svg class="pc-banderines" viewBox="0 0 900 90" preserveAspect
 function portada(){
  const i=resumeInfo(),oficial=i&&!i.quick&&club,quien=club||eleven(),acostado=UI.acostado(),h=acostado?Math.min(74,innerHeight*.18):Math.min(70,innerWidth*.165)
  abrirPagina();vestir();cancelAnimationFrame(raf)
- hub.innerHTML=Clasico.DEFS+ResultadoCla.LUZ+BANDERINES+UI.PASTO+'<div class="pc-heroe"><canvas aria-hidden="true"></canvas></div><div class="pc-tit"><h1 aria-label="De Potrero">'+Clasico.rot('De',{h:h*.62,dice:' '})+Clasico.rot('Potrero',{h,tinta:'oro',dice:' ',max:innerWidth-30})+'</h1></div>'
+ hub.innerHTML=Clasico.DEFS+ResultadoCla.LUZ+BANDERINES+UI.PASTO+'<div class="pc-heroe'+(i?' corto':'')+'"><canvas aria-hidden="true"></canvas></div><div class="pc-tit"><h1 aria-label="De Potrero">'+Clasico.rot('De',{h:h*.62,dice:' '})+Clasico.rot('Potrero',{h,tinta:'oro',dice:' ',max:innerWidth-30})+'</h1></div>'
   +'<div class="pc-menu">'+(club?'<p class="pc-quien">'+Identidad.escudoSvg(club)+'<b>'+esc(club.name)+'</b></p>':'')+(oficial?B('seguir','Continuar partido','oro')+B('home','Ir al club'):club?B('home','Continuar','oro'):B('new','Jugar','oro'))
-  +(i&&(i.quick||!club)?B('seguir','Continuar partido rápido'):'')+'<div>'+B('quick','Partido rápido','llano')+(club?B('new','Otro club','llano'):B('import','Traer mi club','llano'))+B('config','Ajustes','llano')+'</div></div><small class="pc-version">'+VERSION+(PRUEBA?' prueba':'')+'</small><div class="ui-aviso" role="status"></div>'
- hub.className='ui pc pc-portada';atender();avisos();rehace=portada;figura(hub.querySelector('.pc-heroe canvas'),quien,'desafiante')
+  +(i&&(i.quick||!club)?B('seguir','Continuar partido rápido'):'')+(otrosClubes()?B('clubes','Mis clubes'):'')+'<div>'+B('quick','Partido rápido','llano')+B('novedades','Novedades','llano')+(club?B('new','Otro club','llano'):B('import','Traer mi club','llano'))+B('config','Ajustes','llano')+'<button type="button" data-do="pruebacam" class="ui-b llano pc-pcam" aria-label="Prueba de cámaras">Cámaras</button></div></div><small class="pc-version">'+VERSION+(PRUEBA?' prueba':'')+'</small><div class="ui-aviso" role="status"></div>'
+ hub.className='ui pc pc-portada';atender();avisos();rehace=portada;figura(hub.querySelector('.pc-heroe canvas'),quien,'confiado')
 }
 // ---- Club nuevo: los mismos campos y botones que atiende club.js (#name, #abbr, #gustos, color0, tela0, badge0, dado, save).
 const DADO='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4.500" fill="#fffdf2" stroke="#263f51" stroke-width="2"/><g fill="#263f51"><circle cx="8.200" cy="8.200" r="1.700"/><circle cx="15.800" cy="8.200" r="1.700"/><circle cx="12" cy="12" r="1.700"/><circle cx="8.200" cy="15.800" r="1.700"/><circle cx="15.800" cy="15.800" r="1.700"/></g></svg>'
@@ -52,8 +52,9 @@ function crear(d){
 }
 const hoja=(t,p,botones,vuelve,cl='',copa)=>{abrirPagina();vestir();cancelAnimationFrame(raf);hub.innerHTML=Clasico.DEFS+fondo(copa)+'<div class="pc-centro"><div class="ui-hoja pc-carta" role="dialog" aria-label="'+esc(t)+'"><div class="pc-ctit"><h2>'+esc(t)+'</h2>'+UI.salir('data-do="'+vuelve+'"')+'</div>'+p+'<div class="pc-botones">'+botones+'</div></div></div><div class="ui-aviso" role="status"></div>';hub.className='ui pc pc-sobre '+cl;atender();avisos()}
 const reemplazar=c=>hoja('¿Crear otro club?','<p class="pc-un">'+Identidad.escudoSvg(c)+'<span><b>'+esc(c.name)+'</b> queda guardado en Mis clubes.</span></p>',B('confirm','Crear club','oro'),'start')
-const restaurar=(c,n)=>hoja('¿Cambiar de club?','<div class="pc-cambio">'+[c,n].map(x=>'<div>'+Identidad.escudoSvg(x)+'<b>'+esc(x.name)+'</b><small>'+partidos(x.played)+'</small></div>').join('<i aria-hidden="true">→</i>')+'</div><p>El actual queda guardado en Mis clubes.</p>',B('adopt','Cambiar','oro')+B('export','Copiar el actual','llano'),'home')
 const partidos=n=>n+(n===1?' partido':' partidos')
+// Una sola vez, para el club que sigue con un escudo de los de antes.
+const escudo=c=>hoja('Tu escudo puede ser este','<div class="pc-cambio pc-escudos"><div>'+Identidad.escudoSvg(c)+'<b>El tuyo</b></div><i aria-hidden="true">→</i><div>'+Escudos.svg(EscudosClubes.propio(EscudosClubes.sugerido(c),c,Identidad.kit(c,0)),{titulo:'Escudo propuesto',alto:190,version:'completa'})+'<b>'+esc(c.name)+'</b></div></div>',B('escudousar','Usar este','oro')+B('escudodejar','Dejar el mío','llano')+B('escudootros','Ver otros escudos','llano'),'escudodejar','pc-escudo-nuevo')
 // ---- Mis clubes
 function clubes(){
  const dato=d=>'<b>'+esc(d.name)+'</b><small>'+partidos(d.played)+' · '+UI.mil(d.coins)+' monedas</small>',fuera=replaced()
@@ -74,14 +75,12 @@ function abandonar(){const i=resumeInfo(),s=pendingCourse();if(!i||!s)return res
  hoja('¿Abandonar?','<p>'+(s.match.copa?'Queda como derrota '+(i.away-i.goals>=3?i.goals+' – '+i.away:'0 – 3')+' y perdés el cruce.':'Queda como derrota '+(i.away-i.goals>=3?i.goals+' – '+i.away:'0 – 3')+'.')+'</p>',B('pendiente','Seguir jugando','oro')+B('rendirse','Abandonar','llano'),'pendiente','pc-pend pc-dudar',s.match.copa);rehace=abandonar}
 const periodo=m=>m.phase==='penales'?'Penales':({entretiempo:'Entretiempo',finalreg:'Final',descanso:'Descanso',penprevia:'Penales'})[m.phase]||PERIODS[m.period]?.name||'Por empezar'
 // ---- Ajustes: una solapa por tema. La explicación aparece al tocar.
-const S_=d=>'<svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><g stroke="#263f51" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round">'+d+'</g></svg>'
-const DIB={sonido:S_('<path d="M6 18H14L26 8V40L14 30H6Z" fill="#ffd442"/><path d="M32 17Q37 24 32 31M37 11Q46 24 37 37" fill="none" stroke-width="3.400"/>'),pantalla:S_('<rect x="5" y="8" width="38" height="26" rx="4" fill="#57b9ea"/><path d="M6.500 27Q16 20 24 25T41.500 23V31Q41.500 32.500 40 32.500H8Q6.500 32.500 6.500 31Z" fill="#6cb84c" stroke="none"/><path d="M5 12a4 4 0 0 1 4-4H39a4 4 0 0 1 4 4V30a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4ZM17 41H31M24 34V41" fill="none"/>')}
 function ajustes(o){
- const enClub=o.vuelve==='home'&&club,T=[['juego','Partido',UI.ico('pelota',32)],['sonido','Sonido',DIB.sonido],['pantalla','Pantalla',DIB.pantalla],...(enClub?[['club','Club',UI.ico('escudo',32)]]:[]),['ayuda','Ayuda',UI.ico('silbato',32)]];if(!T.some(t=>t[0]===solapa))solapa='juego'
- const filas=L=>'<div class="pc-filas">'+L.map(k=>fila(k,true)).join('')+'</div>',it=(a,i,t)=>'<button type="button" data-do="'+a+'" class="pc-item">'+UI.ico(i,34)+'<b>'+t+'</b></button>',items=x=>'<div class="pc-items">'+x+'</div>'
- const C={juego:()=>filas(PREVIAS),sonido:()=>filas(PANELES.sonido),pantalla:()=>filas(['arte',...GENERALES.filter(k=>k!=='edge'&&(k!=='style'||gente()==='original')),...(prefs.claLab?['claLab']:[])]),
-  club:()=>items(it('edit','camiseta','Colores y escudo')+it('stats','medalla','Estadísticas')+(club.last?it('results','trofeo','Último partido'):'')+it('clubes','escudo','Mis clubes')+it('export','cartel','Guardar copia')+it('import','regalo','Restaurar copia')+(resumeInfo()?it('pendiente','silbato','Partido pendiente'):'')+it('start','estadio','Ir a la portada')),
-  ayuda:()=>filas(['edge'])+items(it('pistas','pelota',Arranque.repite?'Pistas activadas':'Ver las pistas otra vez')+it('lab','botines','Practicar remates'))+'<details class="pc-det"><summary>Teclado y más</summary>'+o.viejas+'</details>'}
+ const enClub=o.vuelve==='home'&&club,T=[['juego','Partido',UI.ico('pelota',32)],['sonido','Sonido',UI.ico('sonido',32)],['pantalla','Pantalla',UI.ico('pantalla',32)],...(enClub||otrosClubes()?[['club','Club',UI.ico('escudo',32)]]:[]),['ayuda','Ayuda',UI.ico('ayuda',32)]];if(!T.some(t=>t[0]===solapa))solapa='juego'
+ const filas=L=>'<div class="pc-filas ui-cartel celeste mudo">'+L.map(k=>fila(k,true)).join('')+'</div>',it=(a,i,t)=>'<button type="button" data-do="'+a+'" class="pc-item">'+(CamaraMenu.DIB[i]||UI.ico(i,34))+'<b>'+t+'</b></button>',items=x=>'<div class="pc-items">'+x+'</div>'
+ const C={juego:()=>filas(PREVIAS),sonido:()=>filas(PANELES.sonido),pantalla:()=>items(it('camara','CAM','Cámara y radar')+it('pruebacam','PRUEBA','Prueba de cámaras'))+filas(['arte',...GENERALES.filter(k=>k!=='edge'&&!k.startsWith('cam')&&(k!=='style'||gente()==='original')),...(prefs.claLab?['claLab']:[])]),
+  club:()=>!club?items(it('clubes','escudo','Mis clubes')):items(it('edit','camiseta','Colores y escudo')+it('stats','medalla','Estadísticas')+(club.last?it('results','trofeo','Último partido'):'')+it('clubes','escudo','Mis clubes')+it('partida','carpeta','Mi partida')+(resumeInfo()?it('pendiente','silbato','Partido pendiente'):'')+it('start','estadio','Ir a la portada')),
+  ayuda:()=>filas(['edge'])+items(it('pistas','ayuda',Arranque.repite?'Pistas activadas':'Ver las pistas otra vez')+it('lab','botines','Practicar remates')+it('novedades','estrella','Ver las novedades'))+'<details class="pc-det"><summary>Teclado y más</summary>'+o.viejas+'</details>'}
  marco({t:'Ajustes',vuelve:o.vuelve,ico:'ajustes',cl:'pc-aj aj-'+solapa,tabs:'<nav class="ui-tabs pc-tabs" role="tablist" aria-label="Ajustes">'+T.map(([k,t,i])=>'<button type="button" role="tab" data-pc="solapa:'+k+'" aria-selected="'+(k===solapa)+'">'+i+'<span>'+t+'</span></button>').join('')+'</nav>',cuerpo:'<div id="ajustes">'+C[solapa]()+'</div>'});rehace=()=>settings()
 }
 // ---- Estadísticas del club
@@ -90,16 +89,13 @@ function carrera(filas){
  marco({t:'Estadísticas',vuelve:'settings',ico:'medalla',cl:'pc-carrera',cuerpo:UI.seg('cuenta',[['jugadores','Jugadores'],['partidos','Partidos']],cuenta,'data-pc')+(cuenta==='jugadores'?'<div class="pc-tabla"><table><thead><tr><th>Jugador</th>'+(UI.acostado()?['Partidos','Goles','Asistencias','Remates','Quites','Atajadas']:['PJ','Goles','Asist.','Rem.','Quites','Ataj.']).map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+filas.map(({u,c})=>'<tr><th>'+esc(u.name)+'</th>'+[c.pj,c.goals,c.ast,c.shots,c.rec,c.saves].map(v=>'<td>'+(v||'–')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
   :M.length?'<ul class="pc-partidos">'+M.map(m=>{const r=res(m),f=FOES.find(x=>x.abbr===(m.foe||'SUR'));return '<li class="'+ResultadoCla.clima(r)+'"><i>'+(r>0?'V':r?'D':'E')+'</i><span>'+(f?escudoDe(f):'')+'</span><p><b>'+esc(f?.name||m.foe)+'</b><small>'+esc(m.kind)+'</small></p><strong>'+m.goals+' – '+m.away+(m.pens?'<small>('+m.pens.join(' – ')+')</small>':'')+'</strong></li>'}).join('')+'</ul>':'<p class="re-nada">Todavía no hay partidos</p>')});rehace=careerPage
 }
-// ---- Copia del club
-const exportar=()=>marco({t:'Guardar copia',vuelve:'settings',ico:'escudo',cl:'pc-copia',cuerpo:'<div class="pc-texto"><p class="pc-un">'+Identidad.escudoSvg(club)+'<span><b>'+esc(club.name)+'</b><br>Nivel '+UI.nivel(club)+' · '+partidos(club.played)+'</span></p><p>La copia guarda tu club completo.</p><p id="copyInfo" role="status"></p><details class="pc-det"><summary>Ver el texto</summary><textarea id="copy" readonly aria-label="Copia del club"></textarea></details></div>',pie:B('download','Descargar','llano')+B('copytext','Copiar','oro')})
-const importar=()=>marco({t:'Restaurar copia',vuelve:club?'settings':'start',ico:'escudo',cl:'pc-copia',cuerpo:'<div class="pc-texto"><p id="copyInfo" role="status"></p><label class="pc-archivo ui-b"><input type="file" id="file" accept=".json,application/json"><span>Elegir archivo</span></label><label>O pegá el texto<textarea id="copy"></textarea></label></div>',pie:B('restore','Continuar','oro')})
 // ---- Partido rápido terminado: el mismo final, sin recompensas porque no las hay.
 let final_=null
 function rapido(m,G){
  const quien=club||{...eleven(),name:G.nombre||'Tu equipo'},l={goals:G.goals,away:G.away,pens:m.shootout?[m.shootout.h,m.shootout.a]:null,total:totals(m),list:goalList(m)},won=Math.sign(l.pens?l.pens[0]-l.pens[1]:l.goals-l.away)
  final_=l;const pinta=()=>{abrirPagina();vestir();cancelAnimationFrame(raf)
-  hub.innerHTML=Clasico.DEFS+ResultadoCla.LUZ+UI.PASTO+'<div class="re-todo">'+ResultadoCla.cara({...l,t:ResultadoCla.titulo(won),sub:'Partido rápido',won,yo:{escudo:Identidad.escudoSvg(quien),nombre:quien.name},el:{escudo:escudoDe(foe),nombre:foe.name}})+'</div><div class="re-pie">'+UI.boton('Estadísticas','data-pc="numeros"','llano')+B('start','Volver al inicio','llano')+(club?B('quick','Jugar otro','oro'):B('new','Crear mi club','oro'))+'</div><div class="ui-aviso" role="status"></div>'
-  hub.className='ui pc re pc-final '+ResultadoCla.clima(won);atender();avisos();rehace=pinta}
+  hub.innerHTML=Clasico.DEFS+ResultadoCla.LUZ+UI.PASTO+'<div class="re-todo">'+ResultadoCla.cara({...l,t:ResultadoCla.titulo(won),sub:'Partido rápido',won,yo:{escudo:Identidad.escudoSvg(quien),nombre:quien.name},el:{escudo:escudoDe(foe),nombre:foe.name}})+ResultadoCla.foto()+'</div><div class="re-pie">'+UI.boton('Estadísticas','data-pc="numeros"','llano')+B('start','Volver al inicio','llano')+(club?B('quick','Jugar otro','oro'):B('new','Crear mi club','oro'))+'</div><div class="ui-aviso" role="status"></div>'
+  hub.className='ui pc re pc-final '+ResultadoCla.clima(won);ResultadoCla.pintaFoto(hub,quien,won);atender();avisos();rehace=pinta}
  pinta();hub.classList.add('entra');quieto=performance.now()+ResultadoCla.QUIETO
 }
 // ---- Dentro del partido: pausa y descansos. Se dibujan en #sheet, con los botones de hud.js.
@@ -107,5 +103,5 @@ const pausa=(tiempo,g,a)=>'<div class="cabeza"><div><h2>Pausa</h2><p>'+tiempo+'<
 const CORTE={entretiempo:['Entretiempo','Segundo tiempo'],finalreg:['Empate','Ir al alargue'],descanso:['Descanso','Segundo suplementario'],penprevia:['Penales','Ir a los penales']}
 const descanso=f=>{const [t,b]=CORTE[f],lado=(e,n)=>'<div><span>'+e+'</span><b>'+esc(n)+'</b></div>'
  return '<div class="pa-corte"><h2>'+t+'</h2><div class="pa-vs">'+lado(badge(game?.crest??0,homeKit()),safeName(homeAbbr()))+'<strong>'+goals+' – '+away+'</strong>'+lado(escudoDe(foe,foe.kit),foe.abbr)+'</div><button class="go" data-sheet="avanzar">'+b+'</button><details><summary>Estadísticas</summary>'+sheetStats()+'</details></div>'}
-return {vestir,portada,crear,reemplazar,restaurar,clubes,pendiente,abandonar,ajustes,carrera,exportar,importar,rapido,pausa,descanso,marco,ir:k=>{solapa=k}}
+return {vestir,portada,crear,reemplazar,clubes,escudo,pendiente,abandonar,ajustes,carrera,rapido,pausa,descanso,marco,ir:k=>{solapa=k}}
 })()
